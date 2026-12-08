@@ -7,3 +7,8 @@
 node_modules/
 Thumbs.db
 desktop.ini
+
+# Kept on this computer, not published: notes for maintaining this copy, asset notes and tests.
+/DEVELOPMENT.md
+/ASSET-OPTIMIZATION.md
+/tests/

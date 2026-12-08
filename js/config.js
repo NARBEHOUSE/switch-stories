@@ -144,7 +144,7 @@ NSS.CONFIG = {
      * plain black). It holds still, with a few soft fireflies to catch the
      * player's eye. If the file is missing, the menus simply stay dark.
      */
-    // (A 1920-wide copy, light enough for older tablets; the full-size original is in the local reference archive; see ASSET-OPTIMIZATION.md.)
+    // (A 1920-wide copy, light enough for older tablets.)
     libraryBackground: 'images/library-background.jpg',
     fireflies: 12,
 

@@ -5,7 +5,7 @@
  * things on each page are transparent pictures in sprites/. Each one has a
  * Simple High Contrast partner with -cvi in its name (rocky-sit.webp and
  * rocky-sit-cvi.webp), which the game finds by itself.
- * Paw and object contacts are measured by tools/measure-rocky-story-contacts.ps1.
+ * Paw and object contacts are measured from the artwork.
  * Grounded poses keep those contacts still; jumps keep their shadow on the floor.
  *
  * Recordings: put cover.mp3, page-01.mp3 ... page-07.mp3 in audio/ and they

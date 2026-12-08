@@ -10,4 +10,4 @@ This adapted book’s text and artwork are distributed under **CC BY 4.0**. Give
 
 The licensed material is provided without warranties. [Full license terms](https://creativecommons.org/licenses/by/4.0/legalcode).
 
-Source file supplied by the user: `abcd.pdf`. The source SHA-256 is recorded in `ARTWORK.json`. Original PDF retained in its existing location; no duplicate PDF is bundled with the game.
+Source file: `abcd.pdf`. The source SHA-256 is recorded in `ARTWORK.json`. Original PDF retained in its existing location; no duplicate PDF is bundled with the game.

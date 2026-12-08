@@ -89,7 +89,7 @@ Each action becomes available only after the final text section on its page.
 A separate press after the animation finishes turns the page; presses during
 the animation give feedback without queuing a page turn.
 
-`tools/extract-bright-night-book.cjs` extracts the embedded source images without
+The embedded source images were extracted without
 resampling. `images/` holds those small source extracts; `backgrounds/` holds the
 landscape game artwork. Source PDF page numbers are retained in the asset names,
 while the game's page count counts each distinct scene once, plus cover and

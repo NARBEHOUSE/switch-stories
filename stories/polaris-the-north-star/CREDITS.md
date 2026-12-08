@@ -22,6 +22,6 @@ This notice concerns this book’s content; it does not change the license of th
 
 ## Source and artwork record
 
-Source file: `Polaris-The-North-Star_eng_PORTRAIT.pdf`, supplied by the user. The source PDF was read locally, not downloaded or duplicated into the game.
+Source file: `Polaris-The-North-Star_eng_PORTRAIT.pdf`. The source PDF was read locally, not downloaded or duplicated into the game.
 
-`ARTWORK.json` records the source PDF hash and the selected shipped images. `local-reference/polaris-the-north-star/` contains the extracted source credit text, approved adaptation, image descriptions, image-generation prompts and references, and progress record. The original generated PNGs are retained outside the shipped game; selected pictures are packaged as WebP.
+`ARTWORK.json` records the source PDF hash and the selected shipped images. The extracted source credit text, approved adaptation, image descriptions, image-generation prompts and references, and progress record are kept separately. The original generated PNGs are retained outside the shipped game; selected pictures are packaged as WebP.

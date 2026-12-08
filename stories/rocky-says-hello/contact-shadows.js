@@ -1,4 +1,4 @@
-// Generated from opaque paws and object contacts by tools/measure-rocky-story-contacts.ps1.
+// Generated from opaque paws and object contacts.
 window.NSS = window.NSS || {};
 NSS.RockyContactShadows = {
     'rocky-sit': [[0.46250,0.96094,0.160],[0.59219,0.97969,0.100],[0.72031,0.95625,0.100]],

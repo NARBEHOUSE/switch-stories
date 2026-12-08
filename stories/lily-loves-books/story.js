@@ -5,9 +5,9 @@
  * wheelchair and reads on a tablet on a stand, turning pages with a red
  * switch on her lap (connected to the tablet by a cable). Amber also uses a red
  * switch with her tablet; she is not in a wheelchair. Sam does not use a
- * switch. Original character references are in the local archive; see ../../ASSET-OPTIMIZATION.md.
+ * switch.
  *
- * Pictures: optimized from the archived exports of tools/prepare-lily-story-art.ps1.
+ * Pictures: optimized from the original exports.
  * Each transparent sprite has a Simple High Contrast partner (-cvi) and
  * an outline ring (-cvi-outline), found by name.
  *

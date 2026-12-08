@@ -22,4 +22,4 @@ The in-game title page includes these attribution parties, the license link, sou
 
 The adaptation uses the separate PDF cover, numbered story pages 1–12 (physical PDF pages 2–13), and an added “The End” page using the cover illustration. Printed pages 2 and 11 repeat illustrations without prose; short original reading lines and switch actions have been added there. The publisher’s concluding pages supply the credits and are not additional reading pages.
 
-`backgrounds/` and `sprites/` hold the adapted game artwork in optimized WebP format. The original PDF, extracted source images, full-size artwork and edit prompts are preserved in the local-only reference archive described in `../../ASSET-OPTIMIZATION.md`; they are not required to play the game.
+`backgrounds/` and `sprites/` hold the adapted game artwork in optimized WebP format. The original PDF, extracted source images, full-size artwork and edit prompts are kept in a separate archive; they are not required to play the game.

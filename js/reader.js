@@ -4,9 +4,9 @@
  * The hub's shared voice manager reads the words in the selected computer
  * voice. Recorded narration is not currently offered.
  *
- * The words are not highlighted while they are read (the user's choice,
- * 2026-10-20: the shared voice manager cannot say which word it is on, so a
- * highlight could only guess, and it did not match the voice).
+ * The words are not highlighted while they are read (the shared voice
+ * manager cannot say which word it is on, so a highlight could only guess,
+ * and it did not match the voice).
  *
  * The story's Read Aloud setting is this game's own: the story is read even
  * when the hub's Text to Speech (Speak Menus) is off. Read Aloud Off leaves
