@@ -111,6 +111,23 @@ NSS.Sound = (function () {
         roll:    [1.4, 0.35, o => { addNoise(o, 0, 1.2, 0.5, 0.94, 0.25); addTone(o, 0, 'sine', 90, 110, 1.15, 0.2, 0.2); }]
     };
 
+    // Under the TTS voice (2026-12-08): per-sound gain on top of the volume
+    // setting, absent = 1 (was 1 for all). Sized at the default volume (Medium).
+    const TRIM = {
+        flip: 0.53, ready: 0.55,
+        woof: 0.7, boing: 0.54, tweet: 0.7, splash: 0.7, lullaby: 0.69,
+        fanfare: 0.65, twinkle: 0.63, whoosh: 0.7, roll: 0.69
+    };
+    // A story's own action/after sound files, matched on the end of the URL.
+    const FILE_TRIM = {
+        'rocky-says-hello/sounds/bark-hello.wav': 0.6,
+        'rocky-says-hello/sounds/bark-happy.wav': 0.41
+    };
+    function fileTrim(url) {
+        for (const end in FILE_TRIM) if (String(url).endsWith(end)) return FILE_TRIM[end];
+        return 1;
+    }
+
     // Built a few at a time, so the first screen appears straight away.
     const queue = Object.keys(RECIPES);
     function renderSome() {
@@ -137,7 +154,8 @@ NSS.Sound = (function () {
     /** Play a built-in sound. Returns false if it is off or not built yet. */
     function play(name, gain) {
         if (!on() || !ready[name]) return false;
-        const level = clamp(NSS.Settings.volume() * (gain === undefined ? 1 : gain), 0, 1);
+        const trim = TRIM[name] === undefined ? 1 : TRIM[name];
+        const level = clamp(NSS.Settings.volume() * (gain === undefined ? 1 : gain) * trim, 0, 1);
         window.SafeAudio.play(ready[name], level);
         return true;
     }
@@ -199,7 +217,7 @@ NSS.Sound = (function () {
     function action(page) {
         if (!on() || page.actionSilent) return;
         const builtIn = (NSS.CONFIG.actions[page.action] || {}).sound;
-        if (page.actionSound && playFile(page.actionSound, NSS.Settings.volume())) return;
+        if (page.actionSound && playFile(page.actionSound, NSS.Settings.volume() * fileTrim(page.actionSound))) return;
         if (builtIn) play(builtIn);
     }
 
@@ -212,7 +230,7 @@ NSS.Sound = (function () {
         action: action,
         /** Play the closing effect; return its duration so descriptions can follow it. */
         after: function (page) {
-            if (on() && page.afterSound && playFile(page.afterSound, NSS.Settings.volume())) return files[page.afterSound].seconds;
+            if (on() && page.afterSound && playFile(page.afterSound, NSS.Settings.volume() * fileTrim(page.afterSound))) return files[page.afterSound].seconds;
             return 0;
         },
         /** How many sounds are built (used by the automated test). */
