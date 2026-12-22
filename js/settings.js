@@ -11,7 +11,10 @@ window.NSS = window.NSS || {};
 NSS.Settings = (function () {
     'use strict';
 
-    const KEY = 'nss-settings-v1';
+    // Stories and Switch Songs share an origin and the initials NSS. Never write
+    // the legacy key again. Doing so reset the other game's contrast and sound.
+    const KEY = 'narbe-switch-stories-settings-v1';
+    const LEGACY_KEY = 'nss-settings-v1';
     const C = NSS.CONFIG;
     const LISTED = Object.keys(C.settings);
 
@@ -60,7 +63,9 @@ NSS.Settings = (function () {
         delete settings.switchAnimations;
         // A saved choice that no longer exists in CONFIG falls back to the default.
         LISTED.forEach(function (key) {
-            if (!C.settings[key][settings[key]]) settings[key] = DEFAULTS[key];
+            if (typeof settings[key] !== 'string' || !Object.prototype.hasOwnProperty.call(C.settings[key], settings[key])) {
+                settings[key] = DEFAULTS[key];
+            }
         });
         if (settings.pauseMode !== 'scan' && settings.pauseMode !== 'hold') settings.pauseMode = DEFAULTS.pauseMode;
         if (settings.highlightStyle !== 'full') settings.highlightStyle = 'outline';
@@ -70,9 +75,26 @@ NSS.Settings = (function () {
     }
 
     function load() {
+        let firstLoad = false;
         try {
             const raw = localStorage.getItem(KEY);
-            if (raw) settings = Object.assign({}, DEFAULTS, JSON.parse(raw));
+            firstLoad = raw === null;
+            const saved = JSON.parse(firstLoad ? localStorage.getItem(LEGACY_KEY) : raw);
+            if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+                // Recover story-only choices even from a mixed save. Only a Stories
+                // look identifies Stories as the last writer of shared fields.
+                LISTED.forEach(function (key) {
+                    if (typeof saved[key] === 'string') settings[key] = saved[key];
+                });
+                settings.pauseMode = saved.pauseMode;
+                settings.scanPauseDefaultApplied = saved.scanPauseDefaultApplied === true;
+                if (!firstLoad || saved.look === 'book' || saved.look === 'cvi') {
+                    settings.sound = saved.sound;
+                    settings.highlightStyle = saved.highlightStyle;
+                    if (Number.isInteger(saved.volumeIndex)) settings.volumeIndex = saved.volumeIndex;
+                    if (Number.isInteger(saved.highlightColorIndex)) settings.highlightColorIndex = saved.highlightColorIndex;
+                }
+            }
         } catch (e) {
             console.warn('[NSS] Could not read settings:', e);
             settings = Object.assign({}, DEFAULTS);
@@ -85,7 +107,7 @@ NSS.Settings = (function () {
             settings.scanPauseDefaultApplied = true;
         }
         clamp();
-        if (migratePause) save();
+        if (firstLoad || migratePause) save();
     }
 
     function save() {
