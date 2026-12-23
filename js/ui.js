@@ -591,7 +591,10 @@ NSS.UI = (function () {
             node('span', 'bk-cover', bk);
             storyCanvas(node('span', 'bk-page bk-left', bk), story, 0);
             const right = node('span', 'bk-page bk-right', bk);
-            node('span', 'bk-title', right, story.title);
+            const words = node('span', 'bk-shelf-words', right);
+            node('span', 'bk-title', words, story.title);
+            const tags = node('span', 'bk-tags', words);
+            story.tags.forEach(tag => node('span', 'bk-tag', tags, tag));
             node('span', 'bk-count', right, pagesLabel(story));
             // The corner that flutters when this book is highlighted.
             node('span', 'bk-corner', bk);
@@ -783,8 +786,11 @@ NSS.UI = (function () {
         const index = peekPages(story)[view - 1], p = story.pages[index];
         storyCanvas(node('div', 'bk-wide', target), story, index, 'bk-wide-pic bk-wide-' + side);
         const words = (p.textParts ? p.textParts[0] : p.text).trim();
-        if (side === 'left') node('p', 'bk-caption', target, words || 'A picture from the story');
-        else node('p', 'bk-caption bk-caption-page', target, 'Page ' + (index + (story.numberedCover ? 1 : 0)));
+        const caption = words || 'A picture from the story';
+        if (side === 'left') { node('p', 'bk-caption', target, caption); return; }
+        // Upright phones: the picture fills the top page and the words fill this one.
+        node('p', 'bk-words' + (caption.length > 90 ? ' bk-words-long' : ''), target, caption);
+        node('p', 'bk-caption bk-caption-page', target, 'Page ' + (index + (story.numberedCover ? 1 : 0)));
     }
 
     function peekLabel() {

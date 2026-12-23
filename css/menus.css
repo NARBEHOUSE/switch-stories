@@ -113,7 +113,7 @@
 .nss-shelf { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-color: #727ca8 transparent; }
 body:has(.nss-shelf.show) { touch-action: pan-y; }
 .nss-shelf-panel {
-    --bw: clamp(230px, min(27.5vw, 47dvh), 1100px);
+    --bw: clamp(272px, min(27.5vw, 47dvh), 1100px);
     margin: auto; padding: 14px clamp(16px, 2.2vw, 50px); width: min(100%, 178dvh); display: grid; gap: clamp(12px, 2.4dvh, 40px);
 }
 .nss-shelf-head { display: grid; grid-template-columns: minmax(0, 1.25fr) repeat(3, minmax(0, 1fr)); align-items: center; gap: clamp(20px, 1.8vw, 40px); }
@@ -129,8 +129,11 @@ body:has(.nss-shelf.show) { touch-action: pan-y; }
 .nss-shelf-book { display: grid; place-items: center; padding: calc(var(--bw) * 0.045); border-radius: 22px; background: transparent; }
 .nss-shelf-book .bk { transition: transform 0.25s ease; }
 .nss-shelf-book:is(.nss-focus, .nss-focus-full, :hover) .bk { transform: translateY(-4px); }
-.nss-shelf-book .bk-title { position: absolute; inset: 9cqw 3cqw auto 6cqw; font-size: 6.3cqw; }
-.bk-count { position: absolute; left: 6cqw; bottom: 5cqw; font-size: max(13px, 3.9cqw); font-weight: 700; color: #7a4c12; }
+.bk-shelf-words { position: absolute; inset: 5cqw 2cqw 11cqw 5cqw; display: flex; flex-direction: column; gap: 2cqw; overflow: hidden; }
+.nss-shelf-book .bk-title { flex: none; font-size: 6cqw; }
+.nss-shelf-book .bk-tags { margin-top: 0; gap: max(3px, 1cqw); overflow: hidden; }
+.nss-shelf-book .bk-tag { padding: 0.2cqw 1.6cqw; font-size: max(11px, 3.4cqw); line-height: 1.3; white-space: nowrap; }
+.bk-count { position: absolute; left: 5cqw; bottom: 4cqw; font-size: max(13px, 3.9cqw); font-weight: 700; color: #7a4c12; }
 .nss-shelf-about { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* The bottom corner lifts, as if about to turn. */
 .bk-corner { position: absolute; right: 0; bottom: 0; width: 4cqw; height: 4cqw; background: linear-gradient(135deg, #cdbd94 0, #fffaf0 47%, #a89668 50%, #efe4c8 54%); border-radius: 0 0 calc(var(--bw) * 0.018) 0; transition: width 0.35s ease, height 0.35s ease; }
@@ -158,6 +161,7 @@ body:has(.nss-shelf.show) { touch-action: pan-y; }
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; height: calc(1.4cqw + 2.6cqw * 1.22 * 3); bottom: auto;
 }
 .bk-caption-page { text-align: right; color: #7a4c12; }
+.bk-words { display: none; }
 .nss-opened-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(26px, 2.4vw, 50px); width: min(88vw, 118dvh); }
 .nss-opened-choices .nss-menu-item { min-height: clamp(56px, 9.4dvh, 150px); font-size: clamp(18px, 3.1dvh, 50px); border-radius: 20px; padding: 6px 16px; }
 .nss-opened-choices .nss-icon-chip { width: clamp(34px, 5.8dvh, 90px); height: clamp(34px, 5.8dvh, 90px); }
@@ -170,7 +174,7 @@ body:has(.nss-shelf.show) { touch-action: pan-y; }
 
 /* ---------------------------------------------------- Simple High Contrast */
 #nss.cvi :is(.nss-home, .nss-shelf, .nss-opened) .nss-menu-item { background: #000; color: #fff; box-shadow: inset 0 0 0 3px #fff; }
-#nss.cvi :is(.bk-page, .bk-title, .bk-teaser, .bk-caption, .bk-count, .bk-tag) { background: #000; color: #fff; }
+#nss.cvi :is(.bk-page, .bk-title, .bk-teaser, .bk-caption, .bk-words, .bk-count, .bk-tag) { background: #000; color: #fff; }
 #nss.cvi .bk-page { box-shadow: inset 0 0 0 2px #bcbcbc; }
 #nss.cvi .bk-cover { background: #000; box-shadow: 0 0 0 2px #fff; }
 #nss.cvi .bk-page::after, #nss.cvi .bk-corner { display: none; }
@@ -216,15 +220,26 @@ body:has(.nss-shelf.show) { touch-action: pan-y; }
     .bk-big .bk-wide { height: 100%; }
     .bk-big .bk-wide-pic { width: 100%; }
     .bk-big .bk-right .bk-wide { display: none; }
-    .bk-big .bk-left .bk-caption { top: auto; bottom: 0; left: 0; right: 0; height: auto; padding: 1.5cqw 3cqw; font-size: 4.4cqw; background: rgba(253, 246, 227, 0.94); }
+    .bk-big .bk-left .bk-caption { display: none; }
+    .bk-big .bk-words {
+        position: absolute; inset: 3cqw 6cqw 9cqw; margin: 0; display: grid; place-items: center; text-align: center;
+        overflow: hidden; font-size: 6.8cqw; line-height: 1.2; font-weight: 700; text-wrap: balance;
+    }
+    .bk-big .bk-words-long { font-size: 5cqw; }
+    .bk-big .bk-caption-page { top: auto; bottom: 2.5cqw; height: auto; padding: 0; font-size: 4cqw; text-align: center; }
     .nss-opened-choices { width: 88vw; }
 }
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
-    .nss-shelf-panel { --bw: 28vw; }
     .nss-home-list .nss-menu-item { min-height: 44px; }
     .nss-home-list { gap: 13px; }
     .nss-home-title { font-size: 13dvh; }
     .nss-home-title span { display: inline; }
+}
+
+/* Small wide windows and phones on their side: two larger books across. */
+@media (max-width: 1000px) and (min-aspect-ratio: 1/1) {
+    .nss-shelf-panel { --bw: 41vw; width: 100%; }
+    .nss-shelf-books { grid-template-columns: repeat(2, auto); min-height: 0; }
 }
 
 /* Phones and small windows. dvh is the height left under the browser's bars.
