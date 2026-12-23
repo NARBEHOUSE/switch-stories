@@ -2,7 +2,6 @@
 **/source/
 **/incoming/
 **/reference/
-**/art/
 *.pdf
 node_modules/
 Thumbs.db

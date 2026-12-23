@@ -46,6 +46,11 @@ NSS.Reader = (function () {
 
     /** Read with the computer voice, through the shared voice manager. */
     function speakWords(text, t, finish) {
+        // All uses of "read" in this book are present tense, including
+        // the repeated refrain. Keep both cues out of the printed words.
+        if (NSS.Story?.view?.()?.story?.id === 'i-love-to-read') {
+            text = text.replace(/\bAri\b/g, 'Ah-ree').replace(/\bread\b/gi, 'reed');
+        }
         const r = rate();
         const total = estimateMs(text, r);
         const began = performance.now();
@@ -92,6 +97,19 @@ NSS.Reader = (function () {
                 });
             };
             readPart();
+            return;
+        }
+        // The printed word stays visible. Keep this brief sound on the
+        // narration ticket so pause, quick turn and page jumps cancel it.
+        if (page.text.startsWith('Shh! ') && NSS.Story?.view?.()?.story?.id === 'i-love-to-read') {
+            const rest = page.text.slice(5);
+            ticket = NSS.Sound.shush?.();
+            if (!ticket) { speakWords("Let's be quiet. " + rest, t, finish); return; }
+            later(function () {
+                if (t !== token) return;
+                ticket = null;
+                speakWords(rest, t, finish);
+            }, ticket.ms + 80);
             return;
         }
         speakWords(page.text, t, finish);

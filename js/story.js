@@ -2,7 +2,8 @@
  * NARBE Switch Stories - the page flow (from the Story Time prototype).
  *
  * The cover opens and is read straight away. Then each page:
- *   the words are read aloud, then the character glows with a soft chime:
+ *   the words are read aloud. If Switch Animations is on and the page
+ *   has an action, the character glows with a soft chime:
  *   it is the player's turn, and their press makes the action happen; then
  *   a press turns the page. Every book continues spoken text passages on
  *   the same picture. Physical pages always wait for the player's press.
@@ -60,7 +61,21 @@ NSS.Story = (function () {
     function hasMoreText() { return partIndex < parts().length - 1; }
     function seconds() { return C.actions[page().action].seconds; }
     function descriptionsOn() { return S().is('imageDescriptions', 'on'); }
-    function descriptionText(kind) { return NSS.Descriptions.get(story.id, index, S().cvi(), kind); }
+    function animationsOn() { return !S().is('switchAnimations', 'off'); }
+    function hasAction() { return page().action !== 'none' && animationsOn(); }
+    // A few pages need the final pose to show the subject. The chart provides
+    // a matching still description even when spoken descriptions are disabled.
+    function stillImage() {
+        return NSS.Descriptions?.get(story.id, index, S().cvi(), 'still') || '';
+    }
+    function descriptionText(kind) {
+        if (!animationsOn()) {
+            if (kind === 'after') return '';
+            const still = stillImage();
+            if (still) return still;
+        }
+        return NSS.Descriptions.get(story.id, index, S().cvi(), kind);
+    }
     function captionParts() {
         return descriptionsOn() ? parts().concat(NSS.Descriptions.parts(descriptionText('before')), NSS.Descriptions.parts(descriptionText('after'))) : parts();
     }
@@ -83,7 +98,7 @@ NSS.Story = (function () {
         if (S().is('quickPageTurn', 'on') && state !== 'turning' && state !== 'end' && state !== 'acting') {
             if (isDescription()) return descriptionHint();
             if (!acted && hasMoreText()) return 'Press to keep reading';
-            if (!acted && page().action !== 'none') return 'Press to see what happens';
+            if (!acted && hasAction()) return 'Press to see what happens';
             return isLast() ? 'Press to finish' : 'Press to turn the page';
         }
         if (state === 'idle') return 'Press to start';
@@ -95,7 +110,11 @@ NSS.Story = (function () {
 
     function descriptionHint() {
         if (descriptionIndex < descriptionParts.length - 1) return 'Press to continue description';
-        if (descriptionKind === 'before') return 'Press to read the story';
+        if (descriptionKind === 'before') {
+            if (story.wordless) return hasAction() ? 'Press to see what happens' :
+                (isLast() ? 'Press to finish' : 'Press to turn the page');
+            return 'Press to read the story';
+        }
         return isLast() ? 'Press to finish' : 'Press to turn the page';
     }
 
@@ -138,6 +157,11 @@ NSS.Story = (function () {
         syncSpread();
         NSS.UI.setCredits(index === 0 ? story.credits : null);
         showPageNumber();
+        prepareSounds();
+    }
+
+    function prepareSounds() {
+        if (!animationsOn()) return;
         [page(), story.pages[index + 1]].forEach(function (p) {
             if (!p) return;
             if (p.actionSound) NSS.Sound.check(p.actionSound);
@@ -145,9 +169,14 @@ NSS.Story = (function () {
         });
     }
 
+    function pageLabel() {
+        if (!index) return 'Cover';
+        return story.numberedCover ? (index + 1) + ' of ' + story.pages.length : index + ' of ' + (story.pages.length - 1);
+    }
+
     function showPageNumber() {
         const part = parts().length > 1 ? ' · Part ' + (partIndex + 1) + ' of ' + parts().length : '';
-        NSS.UI.setPageNo(index === 0 ? '' : index + ' of ' + (story.pages.length - 1) + part);
+        NSS.UI.setPageNo(index === 0 ? '' : pageLabel() + part);
     }
 
     function continueReading() {
@@ -160,20 +189,24 @@ NSS.Story = (function () {
         NSS.UI.setWords(readingText(), captionParts());
         showPageNumber();
         setState('reading');
+        // An empty picture page is ready immediately. Never send an empty utterance.
+        if (story.wordless && !readingText()) { afterReading(); return; }
         // Silent readers of a continuous book choose their own pace immediately.
         if (story.autoReadParts && !S().is('readAloud', 'on')) { afterReading(); return; }
-        NSS.Reader.read({ text: readingText(), ...(page().speechSequence ? { speechSequence: page().speechSequence } : {}) }, afterReading);
+        const spoken = story.wordless && index === 0 ? story.title + '. ' + readingText() : readingText();
+        NSS.Reader.read({ text: spoken, ...(page().speechSequence ? { speechSequence: page().speechSequence } : {}) }, afterReading);
     }
 
     function readDescription() {
         NSS.UI.setWords(descriptionParts[descriptionIndex], captionParts());
-        NSS.UI.setPageNo((index ? index + ' of ' + (story.pages.length - 1) : 'Cover') +
+        NSS.UI.setPageNo(pageLabel() +
             (descriptionKind === 'before' ? ' · Image description' : ' · What happened'));
         setState('describing');
         // The optional direction uses the same preference as the scanned story
         // button. The description itself still follows Read Aloud independently.
         const prompt = S().is('quickPageTurn', 'on') ? hint() : descriptionHint();
-        const spoken = descriptionParts[descriptionIndex] +
+        const introduce = story.wordless && !index && descriptionKind === 'before' && !descriptionIndex;
+        const spoken = (introduce ? story.title + '. ' : '') + descriptionParts[descriptionIndex] +
             (S().is('readAloud', 'on') && S().is('storyPrompts', 'on') ? ' ' + prompt + '.' : '');
         NSS.Reader.read({ text: spoken }, function () {
             if (state === 'describing') setState('descriptionReady');
@@ -195,6 +228,9 @@ NSS.Story = (function () {
 
     function continueDescription() {
         if (descriptionIndex < descriptionParts.length - 1) { descriptionIndex++; readDescription(); }
+        else if (descriptionKind === 'before' && story.wordless) {
+            if (hasAction()) startAction(); else turnPage();
+        }
         else if (descriptionKind === 'before') readCurrent();
         else turnPage();
     }
@@ -216,14 +252,13 @@ NSS.Story = (function () {
             if (story.autoReadParts && S().is('readAloud', 'on')) { continueReading(); return; }
             setState('done');
         }
-        else if (page().action === 'none') { startAction(); return; }
-        else { setState('waiting'); NSS.Sound.play('ready'); }
+        else if (hasAction()) { setState('waiting'); NSS.Sound.play('ready'); }
+        else setState('done');
         speakPrompt(state === 'waiting' ? AFTER_SOUND_DELAY : 0);
     }
 
     function startAction() {
         NSS.Reader.stop();
-        if (page().action === 'none') { finishAction(); return; }   // a title page: nothing to wait for
         setState('acting');
         actionT = 0;
         counts.actions++;
@@ -234,7 +269,7 @@ NSS.Story = (function () {
 
     function finishAction() {
         acted = true;
-        if (descriptionsOn() && page().action !== 'none') {
+        if (descriptionsOn()) {
             // Keep an action's closing sound (such as Rocky's bark), then
             // explain it without the effect talking over the narration.
             outroSeconds = page().afterSound ? (NSS.Sound.after(page()) || 0) : 0;
@@ -323,7 +358,7 @@ NSS.Story = (function () {
                 clearPageSounds();
                 describe('after');
             } else if (!acted && hasMoreText()) continueReading();
-            else if (!acted && page().action !== 'none') {
+            else if (!acted && hasAction()) {
                 startAction();
             } else turnPage();
             return;
@@ -417,10 +452,52 @@ NSS.Story = (function () {
         goToPage(0);
     }
 
+    // Settings is over the paused story. Change the next press in place,
+    // without starting speech, replaying a passage or honoring a queued turn.
+    function changeAnimations() {
+        clearPageSounds();
+        NSS.Scene.newPage();
+        turnQueued = false;
+        if (animationsOn()) {
+            prepareSounds();
+            if (state === 'done' && !hasMoreText() && !acted) setState('waiting');
+        } else if (['waiting', 'acting', 'actionOutro'].includes(state) ||
+            (isDescription() && descriptionKind === 'after')) {
+            descriptionKind = '';
+            descriptionParts = [];
+            descriptionIndex = 0;
+            setState('done');
+        }
+        // Re-read only if the picture changed or a wordless page now has
+        // a different spoken instruction. Keep other passages in place.
+        if (isDescription() && stillImage()) {
+            descriptionParts = NSS.Descriptions.parts(descriptionText('before'));
+            descriptionIndex = 0;
+            setState('describing');
+        } else if (isDescription() && story.wordless && descriptionIndex === descriptionParts.length - 1) {
+            setState('describing');
+        }
+        if (state !== 'end' && state !== 'turning') {
+            NSS.UI.setWords(isDescription() ? descriptionParts[descriptionIndex] : readingText(), captionParts());
+            if (!isDescription()) showPageNumber();
+        }
+    }
+
     function settingChanged(key) {
+        if (story && key === 'switchAnimations' && page().action !== 'none') changeAnimations();
+        if (story && story.wordless && key === 'imageDescriptions' && descriptionsOn() &&
+            (state === 'waiting' || state === 'done')) {
+            descriptionKind = acted && hasAction() ? 'after' : 'before';
+            descriptionParts = NSS.Descriptions.parts(descriptionText(descriptionKind));
+            descriptionIndex = 0;
+            if (descriptionParts.length) {
+                NSS.UI.setWords(descriptionParts[0], captionParts());
+                setState('describing'); // Continue starts speech after the menu closes.
+            }
+        }
         // Enabling narration while paused on silent text starts that same group
         // on Continue; it does not speak over Settings or skip unread words.
-        if (story && story.autoReadParts && key === 'readAloud' &&
+        if (story && !story.wordless && story.autoReadParts && key === 'readAloud' &&
             S().is('readAloud', 'on') && state === 'done') setState('reading');
         if (story && (key === 'storyPrompts' || key === 'readAloud') &&
             ['waiting', 'done', 'descriptionReady'].includes(state)) {
@@ -456,10 +533,12 @@ NSS.Story = (function () {
 
     function view() {
         if (!story) return null;
-        const p = state === 'acting' ? Math.min(1, actionT / seconds()) : (acted || (state === 'done' && !hasMoreText()) ? 1 : 0);
+        const still = page().action !== 'none' && !animationsOn();
+        const p = still ? (stillImage() ? 1 : 0) : state === 'acting' ? Math.min(1, actionT / seconds()) :
+            (acted || (state === 'done' && !hasMoreText()) ? 1 : 0);
         const fade = state === 'turning' ? (turnT < TURN_HALF ? turnT / TURN_HALF : 1 - (turnT - TURN_HALF) / TURN_HALF) : 0;
         return {
-            story: story, page: page(), index: index, partIndex: partIndex,
+            story: story, page: page(), index: index, partIndex: partIndex, still: still,
             // Render the resting pose before a description, the completed pose
             // afterward. The input state remains separate in stats()/press().
             state: state === 'actionOutro' ? 'done' : isDescription() ? (descriptionKind === 'after' ? 'done' : 'reading') : state, progress: p, fade: fade,

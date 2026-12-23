@@ -71,14 +71,14 @@ NSS.Game = (function () {
             NSS.Descriptions.check(stories);
             // Covers load as drawn; never download every book's artwork up front.
             NSS.Input.setProvider(NSS.UI.scannables);
-            NSS.UI.show('library');
+            NSS.UI.show('home');
 
             // Voices load asynchronously, so the first greeting may have had no
             // voice to speak with. Say it again once they are ready.
             try {
                 window.NarbeVoiceManager.waitForVoices().then(function (loaded) {
-                    if (loaded && NSS.UI.current() === 'library' && !(NSS.Input.state() || {}).id) {
-                        NSS.Input.announce('Switch Stories. Choose a story.');
+                    if (loaded && NSS.UI.current() === 'home' && !(NSS.Input.state() || {}).id) {
+                        NSS.Input.announce('Switch Stories.');
                     }
                 });
             } catch (e) { /* no voice manager */ }

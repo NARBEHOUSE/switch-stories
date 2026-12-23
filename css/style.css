@@ -1,7 +1,7 @@
 /* Switch Stories
    The story fills the whole window: the picture on a canvas, the words in a
-   big box along the bottom. Settings menus scale to fit; the library keeps
-   full descriptions and tags readable and scrolls with the highlight. Plain and
+   big box along the bottom. Settings menus scale to fit. The main menu,
+   Pick a Book and the opened book are in menus.css. Plain and
    calm on purpose, as in Glow Pop: big white text, few colours and no busy
    animation, for players with CVI. */
 
@@ -103,16 +103,6 @@ body {
 .nss-scan-status { min-block-size: 0; position: absolute; top: 10px; right: 14px; padding: 0; z-index: 3; }
 .nss-story .nss-scan-status { top: max(14px, env(safe-area-inset-top)); left: 14px; right: auto; }
 
-/* ----------------------------------------------------------------- library */
-
-.nss-brand {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 16px;
-    margin-top: 4px;
-}
-
 /* The library picture also appears in Settings and How to Play when no story
    is open. During a story, keep that page behind every menu. The picture holds
    still; only the library's fireflies move. Simple High Contrast library menus
@@ -183,86 +173,6 @@ body {
 #nss:not(.story-open).cvi[data-screen="lengths"] .nss-screen.show,
 #nss:not(.story-open).cvi[data-screen="settings"] .nss-screen.show,
 #nss:not(.story-open).cvi[data-screen="help"] .nss-screen.show { background: #000000; }
-
-/* An open book on a warm yellow circle. */
-.nss-logo {
-    flex: none;
-    width: clamp(54px, 7.4vw, 72px);
-    height: clamp(54px, 7.4vw, 72px);
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    color: #3a2410;
-    background: radial-gradient(circle at 35% 30%, #fff6c2 0%, #ffd60a 50%, #e0b400 100%);
-}
-.nss-logo .nss-icon { width: 62%; height: 62%; stroke-width: 3.4; }
-
-.nss-brand-title {
-    margin: 0;
-    font-size: clamp(38px, 6vw, 62px);
-    font-weight: 800;
-    line-height: 1;
-    color: var(--value);
-}
-
-.nss-tiles {
-    display: grid;
-    grid-template-columns: repeat(var(--tiles, 3), minmax(0, 380px));
-    justify-content: center;
-    gap: clamp(12px, 2vw, 20px);
-    margin-bottom: clamp(14px, 2vw, 20px);
-}
-
-.nss-tile {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 8px 8px 10px;
-    border-radius: 24px;
-    color: #fff;
-    background: var(--btn);
-    box-shadow: inset 0 0 0 3px var(--btn-edge);
-}
-
-.nss-tile:active { transform: translateY(4px); }
-
-.nss-card-library { width: min(1200px, 94vw); }
-
-.nss-pic {
-    display: block;
-    width: 100%;
-    aspect-ratio: 1;
-    height: auto;
-    max-height: clamp(130px, 32vh, 290px);
-    border-radius: 17px;
-}
-
-.nss-tile-label {
-    font-size: clamp(21px, 2.8vw, 28px);
-    font-weight: 800;
-    line-height: 1.1;
-}
-
-/* One scan choice per book; its description and topic badges are plain text. */
-.nss-tile { text-align: left; padding: 10px; gap: 12px; }
-.nss-tile .nss-pic { height: clamp(160px, 24vh, 220px); aspect-ratio: auto; max-height: none; }
-.nss-tile-copy { display: flex; flex-direction: column; gap: 10px; flex: 1; padding: 2px 6px 6px; min-width: 0; }
-.nss-tile-label { font-size: 26px; }
-.nss-tile-description { display: block; font: 500 18px/1.4 'Segoe UI', system-ui, sans-serif; color: #f3f4ff; }
-.nss-story-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: auto; }
-.nss-story-tag { display: inline-block; padding: 3px 9px; border-radius: 10px; background: #333b63; color: #eef2ff; font: 600 15px/1.4 'Segoe UI', system-ui, sans-serif; }
-.nss-page-count { color: #ffe999; background: #493e28; }
-.nss-reading-tag { color: #dbfff0; background: #254b46; }
-.nss-tile-description:empty { display: none; }
-.nss-library-intro { max-width: 780px; margin: 10px auto 14px; color: #f3f4ff; text-align: center; font: 400 17px/1.4 'Segoe UI', system-ui, sans-serif; }
-.nss-library-browse { display: flex; justify-content: center; gap: 14px; }
-.nss-library-filters { margin-bottom: 14px; }
-.nss-library-paging[hidden] { display: none; }
-.nss-library-browse .nss-menu-item { flex: 1; max-width: 380px; min-height: 58px; font-size: 21px; }
-.nss-library-browse .nss-icon-chip { width: 34px; height: 34px; }
-.nss-library-browse .nss-more { width: auto; margin: 0; }
-/* The scan highlight extends 11px past a button; reserve room around nearby words. */
-.nss-library-note { color: #e2e6f6; text-align: center; font: 400 14px/1.4 'Segoe UI', system-ui, sans-serif; margin: 14px 0; }
 .nss-filter-status { text-align: center; color: #e2e6f6; font-size: 18px; margin: 0 0 16px; }
 .nss-filter-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
 .nss-filter-choice[aria-pressed="true"] { box-shadow: inset 0 0 0 3px #ffe999; }
@@ -270,72 +180,7 @@ body {
 .nss-filter-selected { display: block; margin-top: 4px; color: #ffe999; font: 600 14px/1.3 'Segoe UI', system-ui, sans-serif; }
 .nss-filter-navigation { display: flex; gap: 14px; }
 .nss-filter-navigation .nss-menu-item { flex: 1; }
-#nss.cvi .nss-tile, #nss.cvi .nss-card-filters { background: #000; }
-#nss.cvi .nss-story-tag { background: #000; color: #fff; box-shadow: inset 0 0 0 1px #bcbcbc; }
-#nss.cvi .nss-page-count { color: #ffe999; }
-#nss.cvi .nss-tile-description, #nss.cvi .nss-library-intro, #nss.cvi .nss-library-note { color: #fff; }
-
-/* A single detailed card keeps smaller windows readable without scrolling. */
-.nss-library-single .nss-tiles { grid-template-columns: minmax(0, 760px); }
-.nss-library-single .nss-tile { display: grid; grid-template-columns: 180px minmax(0, 1fr); align-items: center; gap: 16px; }
-.nss-library-single .nss-tile .nss-pic { width: 180px; height: 180px; }
-.nss-library-single .nss-card-library { max-width: 820px; }
-
-/* Up to six books in two rows on larger windows, with full descriptions. */
-.nss-library-grid .nss-card-library { padding: 16px 20px; }
-.nss-library-grid .nss-brand-title { font-size: 46px; }
-.nss-library-grid .nss-logo { width: 54px; height: 54px; }
-.nss-library-grid .nss-library-intro { font-size: 16px; margin: 6px auto 14px; }
-.nss-library-grid .nss-library-filters { margin-bottom: 14px; }
-.nss-library-grid .nss-sub { font-size: 20px; margin: 4px 0 14px; }
-.nss-library-grid .nss-tiles { gap: 14px; margin-bottom: 14px; }
-.nss-library-grid .nss-tile { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-content: start; align-items: center; gap: 8px 12px; }
-.nss-library-grid .nss-tile .nss-pic { width: 72px; height: 72px; }
-.nss-library-grid .nss-tile-copy { display: contents; }
-.nss-library-grid .nss-tile-label { font-size: 22px; }
-.nss-library-grid .nss-tile-description, .nss-library-grid .nss-story-tags { grid-column: 1 / -1; }
-.nss-library-grid .nss-tile-description { font-size: 16px; }
-.nss-library-grid .nss-story-tag { font-size: 14px; }
-.nss-library-grid .nss-library-browse .nss-menu-item { min-height: 50px; font-size: 20px; }
-.nss-library-grid .nss-util .nss-menu-item { min-height: 54px; font-size: 20px; }
-.nss-library-grid .nss-util .nss-icon-chip { width: 34px; height: 34px; }
-
-/* Share natural content heights across each row of books. Tag rows start
-   together and grow downward, even when descriptions or badges wrap. */
-@supports (grid-template-rows: subgrid) {
-    .nss-screen-library:not(.nss-library-single) .nss-tile {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: subgrid;
-        grid-row: span 4;
-    }
-    .nss-screen-library:not(.nss-library-single):not(.nss-library-grid) .nss-tile-copy {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: subgrid;
-        grid-row: span 3;
-    }
-    .nss-screen-library:not(.nss-library-single) .nss-tile-description { grid-row: 2; }
-    .nss-screen-library:not(.nss-library-single) .nss-story-tags {
-        grid-row: 3;
-        margin-top: 0;
-        align-self: start;
-        align-content: start;
-    }
-    .nss-screen-library.nss-library-grid .nss-tile {
-        grid-template-columns: 72px minmax(0, 1fr);
-        grid-row: span 3;
-    }
-}
-
-.nss-more { width: 100%; margin-bottom: clamp(10px, 1.6vw, 16px); justify-content: center; }
-.nss-more .nss-menu-label { flex: none; }
-
-.nss-util {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: clamp(10px, 1.6vw, 16px);
-}
+#nss.cvi .nss-card-filters { background: #000; }
 
 /* ------------------------------------------------------------- menu items */
 
@@ -453,18 +298,22 @@ body {
     .nss-card-top .nss-settings-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* Keep both Reading notes visible without shrinking the switch targets. */
+@media (max-height: 700px) {
+    #nss[data-page="reading"] .nss-card-settings { padding: 10px 12px; }
+    #nss[data-page="reading"] .nss-card-settings h2 { font-size: 26px; margin-bottom: 8px; }
+    #nss[data-page="reading"] .nss-settings-list { gap: 8px; }
+    #nss[data-page="reading"] .nss-row { min-height: 48px; padding: 6px 10px; font-size: 18px; }
+    #nss[data-page="reading"] .nss-row-note { margin-top: 3px; font-size: 14px; line-height: 1.25; }
+}
+
 /* Short, wide windows (a phone on its side): two columns of rows, so they
    stay big instead of shrinking to fit one tall column. */
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) {
     .nss-settings-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .nss-row-nav { grid-column: 1 / -1; }
     .nss-card-top .nss-settings-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    #nss[data-page="reading"] .nss-card-settings { width: min(720px, 96vw); padding: 12px; }
-    #nss[data-page="reading"] .nss-card-settings h2 { font-size: 26px; margin: 0 0 12px; }
-    #nss[data-page="reading"] .nss-settings-list { gap: 8px; }
-    #nss[data-page="reading"] .nss-row { min-height: 48px; padding: 8px 12px; font-size: 18px; }
-    #nss[data-page="reading"] [data-setting="quickPageTurn"] { grid-column: 1 / -1; }
-    #nss[data-page="reading"] .nss-row-note { font-size: 14px; line-height: 1.3; }
+    #nss[data-page="reading"] .nss-card-settings { width: min(720px, 96vw); }
 }
 
 /* -------------------------------------------------------------- how to play */
@@ -542,6 +391,37 @@ body {
 /* Small page numbers ("1 of 7") inside the words box, in both looks. */
 .nss-pageno { position: absolute; top: calc(10px * var(--display-scale)); right: max(20px, 5vw); font-size: clamp(15px, 1.5vw, calc(19px * var(--display-scale))); line-height: 1.2; font-weight: 800; color: #eeeeee; }
 .nss-textbox.numbered { padding-top: calc(36px * var(--display-scale)); }
+/* A picture-only page needs no empty line above the switch cue. */
+.nss-story.wordless .nss-words:empty { min-height: 0; }
+.nss-story.wordless .nss-textbox::before {
+    top: -36px;
+    background: linear-gradient(transparent, rgba(24,20,30,.78) 36px, rgba(24,20,30,.89));
+}
+@media (max-height: 600px) {
+    .nss-story.wordless .nss-textbox { padding-left: 12px; padding-right: 12px; }
+    .nss-story.wordless .nss-credits { margin-top: 5px; line-height: 1.22; }
+    #nss[data-pause-mode="scan"] .nss-story.wordless .nss-page-btn { margin-top: 9px; }
+    #nss .nss-story.wordless .nss-words { font-size: clamp(22px, 5.8vh, 26px); }
+    #nss.xl .nss-story.wordless .nss-words { font-size: clamp(26px, 7.2vh, 31px); }
+}
+
+/* The original white paper needs a dark Pause control and a short fade
+   below the art. Keep the cover illustration visible above its credits. */
+#nss:not(.cvi) :is([data-story="whose-button-is-this"], [data-story="i-love-to-read"]) .nss-pause-btn,
+#nss:not(.cvi) :is([data-story="whose-button-is-this"], [data-story="i-love-to-read"]) .nss-pause-tip {
+    background: rgba(23, 38, 53, .82);
+    color: #fff;
+}
+#nss:not(.cvi) :is([data-story="whose-button-is-this"], [data-story="i-love-to-read"]) .nss-textbox::before {
+    top: -36px;
+    background: linear-gradient(transparent, rgba(16, 23, 33, .80) 36px, rgba(16, 23, 33, .93));
+}
+@media (max-height: 600px) {
+    :is([data-story="whose-button-is-this"], [data-story="i-love-to-read"]) .nss-textbox { padding-inline: 12px; }
+    :is([data-story="whose-button-is-this"], [data-story="i-love-to-read"]) .nss-credits { margin-top: 5px; line-height: 1.22; }
+    #nss :is([data-story="whose-button-is-this"], [data-story="i-love-to-read"]) .nss-words { font-size: clamp(22px, 5.8vh, 26px); }
+    #nss.xl :is([data-story="whose-button-is-this"], [data-story="i-love-to-read"]) .nss-words { font-size: clamp(26px, 7.2vh, 31px); }
+}
 
 /* The CVI look: black, white words, nothing extra. */
 #nss.cvi .nss-textbox { color: #ffffff; text-shadow: none; }
@@ -662,13 +542,9 @@ body {
     z-index: 2;
 }
 
-.nss-focus-full .nss-tile-label, .nss-focus-full .nss-row-value { color: var(--focus-ink, #1a1008); }
-.nss-focus-full .nss-tile-description, #nss.cvi .nss-focus-full .nss-tile-description,
+.nss-focus-full .nss-row-value { color: var(--focus-ink, #1a1008); }
 .nss-focus-full .nss-filter-selected { color: var(--focus-ink, #1a1008); }
 .nss-focus-full .nss-icon-chip { background: transparent; box-shadow: inset 0 0 0 2px var(--focus-ink, #1a1008); }
-
-/* Keep library buttons in their reserved space when the scanner moves. */
-.nss-card-library .nss-focus, .nss-card-library .nss-focus-full { translate: none; }
 
 /* Keep the instruction still and put the outline outside its letters. */
 .nss-page-btn.nss-focus, .nss-page-btn.nss-focus-full { translate: none; }
@@ -683,60 +559,20 @@ body {
 
 @media (max-width: 560px) {
     .nss-card { padding: 16px 14px 18px; border-radius: 24px; }
-    .nss-tiles { grid-template-columns: 1fr; gap: 10px; }
-    .nss-tiles .nss-tile { flex-direction: row; align-items: center; gap: 14px; }
-    .nss-tiles .nss-pic { flex: none; width: clamp(84px, 24vw, 108px); height: clamp(84px, 24vw, 108px); max-height: none; }
-    .nss-tiles .nss-tile-label { flex: 1; text-align: left; }
-    .nss-util .nss-menu-item { flex-direction: column; gap: 4px; padding: 8px 6px; text-align: center; font-size: 16px; }
     .nss-card-top .nss-menu-item { flex-direction: column; gap: 4px; padding: 8px 6px; text-align: center; font-size: 17px; }
-    .nss-tile { padding: 6px 6px 8px; border-radius: 18px; }
-    .nss-pic { border-radius: 13px; }
-    .nss-tile-label { font-size: 19px; }
     .nss-textbox { padding: 14px 16px max(14px, env(safe-area-inset-bottom, 0px)); }
     .nss-end-choices .nss-menu-item { font-size: 17px; padding: 8px 10px; }
     .nss-textbox.choosing .nss-end-choices { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 620px) {
-    .nss-library-single .nss-tile { grid-template-columns: 98px minmax(0, 1fr); gap: 12px; padding: 12px; }
-    .nss-library-single .nss-tile .nss-pic { width: 98px; height: 98px; }
-    .nss-library-single .nss-tile-copy { display: contents; }
-    .nss-library-single .nss-tile-label { font-size: 23px; }
-    .nss-library-single .nss-tile-description, .nss-library-single .nss-story-tags { grid-column: 1 / -1; }
-    .nss-tile-description { font-size: 17px; }
-    .nss-story-tag { font-size: 14px; }
-    .nss-library-intro { font-size: 15px; }
-    .nss-library-browse { gap: 12px; }
-    .nss-library-browse .nss-menu-item { font-size: 17px; padding: 8px 12px; gap: 6px; }
-    .nss-library-browse .nss-icon-chip { display: none; }
-    .nss-library-note { font-size: 13px; }
     .nss-card-filters { padding: 20px 14px; }
     .nss-filter-choices { gap: 12px; }
     .nss-filter-choice { flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px; font-size: 20px; }
     .nss-filter-navigation .nss-icon-chip { display: none; }
 }
 
-@media (max-height: 680px) {
-    .nss-card-library { padding: 14px; }
-    .nss-card-library .nss-brand-title { font-size: 36px; }
-    .nss-card-library .nss-logo { width: 46px; height: 46px; }
-    .nss-card-library .nss-sub { margin: 4px 0 12px; font-size: 17px; }
-    .nss-card-library .nss-util .nss-menu-item { min-height: 48px; padding: 8px; font-size: 16px; }
-    .nss-card-library .nss-util .nss-icon-chip { display: none; }
-    .nss-library-browse .nss-menu-item { min-height: 48px; }
-}
-
-/* Reclaim picture space on shorter tablets so scan clearance does not shrink text. */
-@media (min-width: 621px) and (max-height: 899px) {
-    .nss-screen-library:not(.nss-library-single):not(.nss-library-grid) .nss-tile .nss-pic { height: 150px; }
-}
-
 @media (max-height: 500px) and (min-width: 621px) {
-    .nss-card-library { padding-top: 10px; padding-bottom: 10px; }
-    .nss-library-header { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
-    .nss-card-library .nss-library-header .nss-library-filters { flex: 1.2; margin: 0; }
-    .nss-card-library .nss-library-header .nss-sub { flex: 1; margin: 0; }
-    .nss-library-header .nss-icon-chip { display: none; }
     .nss-card-filters { padding: 14px 20px; }
     .nss-card-filters .nss-title { font-size: 30px; margin-bottom: 6px; }
     .nss-card-filters .nss-sub { font-size: 18px; margin-bottom: 6px; }
@@ -744,145 +580,13 @@ body {
     .nss-card-filters .nss-menu-item { min-height: 52px; font-size: 20px; }
     .nss-card-filters .nss-icon-chip { width: 30px; height: 30px; }
     .nss-filter-choices { gap: 12px; margin-bottom: 12px; }
-    .nss-library-single .nss-card-library { max-width: 1000px; }
-    .nss-library-single .nss-tile { grid-template-columns: 96px minmax(0, 1fr); padding: 8px; gap: 12px; }
-    .nss-library-single .nss-tile .nss-pic { width: 96px; height: 96px; }
-    .nss-card-library .nss-library-browse .nss-menu-item,
-    .nss-card-library .nss-util .nss-menu-item { min-height: 54px; }
-    .nss-tile-copy { gap: 6px; }
-    .nss-tile-label { font-size: 22px; }
-    .nss-tile-description { font-size: 16px; }
-    .nss-library-intro { font-size: 14px; margin: 0 0 14px; }
-    .nss-story-tag { font-size: 13px; padding: 2px 8px; }
-    .nss-card-library .nss-brand { display: none; }
-    .nss-card-library .nss-tiles { margin-bottom: 12px; }
-}
-
-@media (max-height: 620px) and (max-width: 620px) {
-    .nss-card-library { padding-top: 8px; padding-bottom: 8px; }
-    .nss-card-library .nss-brand { display: none; }
-    .nss-card-library .nss-library-filters { margin-bottom: 14px; }
-    .nss-card-library .nss-tiles { margin-bottom: 8px; }
-    .nss-library-single .nss-tile { grid-template-columns: 72px minmax(0, 1fr); gap: 6px; padding: 8px; }
-    .nss-library-single .nss-tile .nss-pic { width: 72px; height: 72px; }
-    .nss-library-single .nss-tile-label { font-size: 21px; }
-    .nss-tile-description { font-size: 16px; }
-    .nss-story-tags { gap: 4px; }
-    .nss-story-tag { padding: 2px 8px; }
-    .nss-library-intro { font-size: 14px; margin: 0 0 14px; }
-    .nss-library-intro br { display: none; }
-    .nss-library-intro span:first-child::after { content: ' '; }
-    .nss-card-library .nss-library-browse .nss-menu-item,
-    .nss-card-library .nss-util .nss-menu-item { min-height: 54px; }
 }
 
 @media (max-height: 500px) {
-    .nss-pic { height: 84px; }
     .nss-pause-btn { width: 68px; height: 68px; }
     .nss-textbox { padding-top: 10px; padding-bottom: max(8px, env(safe-area-inset-bottom, 0px)); }
     .nss-words { font-size: clamp(28px, 7.2vh, 36px); max-width: none; }
     #nss.xl .nss-words { font-size: clamp(32px, 9vh, 46px); }
-}
-
-/* Full story details: three columns on large displays, two on tablets and
-   one on phones. Scroll the library instead of shrinking or hiding its text. */
-body:has(.nss-screen-library.show) { touch-action: pan-y; }
-.nss-screen-library { align-items: flex-start; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-color: #727ca8 #10152c; }
-.nss-screen-library.nss-library-grid .nss-card-library {
-    width: min(1280px, calc(94vw / var(--display-scale)));
-    padding: 18px; margin-block: auto; zoom: var(--display-scale);
-    transform: none;
-}
-.nss-screen-library.nss-library-grid .nss-library-header { display: flex; align-items: center; gap: 16px; margin: 14px 0; }
-.nss-screen-library.nss-library-grid .nss-brand { display: flex; }
-.nss-screen-library.nss-library-grid .nss-library-filters { flex: 1; margin: 0; }
-.nss-screen-library.nss-library-grid .nss-library-header .nss-sub { flex: 1; margin: 0; font-size: 18px; text-align: right; }
-.nss-screen-library.nss-library-grid .nss-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: auto; gap: 18px; margin-bottom: 18px; }
-.nss-screen-library.nss-library-grid .nss-tile {
-    display: grid; grid-template-columns: 76px minmax(0, 1fr);
-    grid-template-rows: auto 1fr auto; grid-row: auto;
-    align-content: start; align-items: start; gap: 12px; padding: 16px; min-height: 0;
-}
-.nss-screen-library.nss-library-grid .nss-tile .nss-pic { width: 76px; height: 76px; grid-area: 1 / 1; }
-.nss-screen-library.nss-library-grid .nss-tile-copy { display: contents; }
-.nss-screen-library.nss-library-grid .nss-tile-label { grid-area: 1 / 2; align-self: center; font-size: 23px; line-height: 1.15; text-align: left; }
-.nss-screen-library.nss-library-grid .nss-tile-description {
-    display: block; grid-area: 2 / 1 / auto / -1; position: static;
-    width: auto; height: auto; margin: 0; padding: 0; overflow: visible;
-    clip-path: none; white-space: normal; font-size: 16px; line-height: 1.4;
-}
-.nss-screen-library.nss-library-grid .nss-story-tags {
-    display: flex; grid-area: 3 / 1 / auto / -1; position: static;
-    width: auto; height: auto; margin: 0; overflow: visible; clip-path: none;
-    white-space: normal; gap: 6px; align-self: end;
-}
-.nss-screen-library.nss-library-grid .nss-story-tag {
-    position: static; width: auto; height: auto; margin: 0; overflow: visible;
-    clip-path: none; white-space: normal; font-size: 14px; line-height: 1.35; padding: 3px 8px;
-}
-.nss-screen-library .nss-btn { scroll-margin-block: 16px; }
-.nss-library-footer { display: flex; align-items: stretch; gap: 16px; }
-.nss-library-footer .nss-library-paging { flex: 1; }
-.nss-library-footer .nss-util { flex: 3; }
-.nss-library-footer .nss-more { max-width: none; width: 100%; height: 100%; }
-.nss-library-footer .nss-menu-label { flex: 1; min-width: 0; }
-@media (max-width: 1100px) {
-    .nss-screen-library.nss-library-grid .nss-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .nss-screen-library.nss-library-grid .nss-util .nss-icon-chip { display: none; }
-}
-@media (max-width: 620px) {
-    .nss-screen-library.nss-library-grid .nss-card-library { padding: 14px; border-radius: 22px; }
-    .nss-screen-library.nss-library-grid .nss-brand-title { font-size: 30px; }
-    .nss-screen-library.nss-library-grid .nss-logo { width: 40px; height: 40px; }
-    .nss-screen-library.nss-library-grid .nss-library-intro { font-size: 15px; margin: 12px auto 16px; }
-    .nss-screen-library.nss-library-grid .nss-library-note { font-size: 13px; }
-    .nss-screen-library.nss-library-grid .nss-library-header .nss-sub { font-size: 15px; }
-    .nss-screen-library.nss-library-grid .nss-tiles { grid-template-columns: minmax(0, 1fr); gap: 18px; }
-    .nss-screen-library.nss-library-grid .nss-tile { padding: 14px; gap: 10px; }
-    .nss-screen-library.nss-library-grid .nss-tile-label { font-size: 22px; }
-    .nss-library-footer { flex-direction: column; gap: 14px; }
-    .nss-screen-library.nss-library-grid .nss-library-browse .nss-menu-item,
-    .nss-screen-library.nss-library-grid .nss-util .nss-menu-item { min-height: 50px; padding: 10px 6px; font-size: 16px; }
-    .nss-library-footer .nss-icon-chip { display: none; }
-}
-
-/* Match the toolbar and bottom buttons to the story columns. */
-.nss-screen-library.nss-library-grid .nss-library-header { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; gap: 18px; }
-.nss-screen-library.nss-library-grid .nss-library-filters { display: contents; }
-.nss-screen-library.nss-library-grid .nss-library-filters .nss-menu-item { width: 100%; max-width: none; }
-.nss-screen-library.nss-library-grid .nss-library-filters .nss-sort-stories { grid-area: 1 / 1; }
-.nss-screen-library.nss-library-grid .nss-library-filters .nss-filter-stories { grid-area: 1 / 2; }
-.nss-screen-library.nss-library-grid .nss-library-filters .nss-library-settings { grid-area: 1 / 3; }
-.nss-screen-library.nss-library-grid .nss-library-filters .nss-clear-stories { grid-area: 4 / 2; }
-.nss-screen-library.nss-library-grid .nss-library-header .nss-settings-note { grid-area: 2 / 1 / 3 / -1; margin: 0; text-align: center; }
-.nss-screen-library.nss-library-grid .nss-library-header .nss-sub { grid-area: 3 / 1 / 4 / -1; text-align: center; }
-.nss-screen-library.nss-library-grid .nss-library-footer { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
-.nss-screen-library.nss-library-grid .nss-library-paging { grid-area: 1 / 1 / 2 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: center; }
-.nss-screen-library.nss-library-grid .nss-library-paging[hidden] { display: none; }
-.nss-screen-library.nss-library-grid .nss-library-paging .nss-menu-item { width: 100%; max-width: none; justify-content: center; text-align: center; }
-.nss-library-paging .nss-menu-item:disabled { opacity: .4; cursor: default; }
-.nss-library-page-status { text-align: center; font: 600 17px/1.4 'Segoe UI', system-ui, sans-serif; }
-.nss-screen-library.nss-library-grid .nss-library-footer .nss-util { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
-.nss-screen-library.nss-library-grid .nss-util [data-menu="help"] { grid-area: 1 / 1; }
-.nss-screen-library.nss-library-grid .nss-util [data-menu="exit"] { grid-area: 1 / 3; }
-@media (max-width: 620px) {
-    .nss-screen-library.nss-library-grid .nss-library-header { grid-template-columns: minmax(0, 1fr); }
-    .nss-screen-library.nss-library-grid .nss-library-filters .nss-sort-stories { grid-area: 1 / 1; }
-    .nss-screen-library.nss-library-grid .nss-library-filters .nss-filter-stories { grid-area: 2 / 1; }
-    .nss-screen-library.nss-library-grid .nss-library-filters .nss-library-settings { grid-area: 3 / 1; }
-    .nss-screen-library.nss-library-grid .nss-library-filters .nss-clear-stories { grid-area: 6 / 1; }
-    .nss-screen-library.nss-library-grid .nss-library-header .nss-settings-note { grid-area: 4 / 1; }
-    .nss-screen-library.nss-library-grid .nss-library-header .nss-sub { grid-area: 5 / 1; }
-    .nss-screen-library.nss-library-grid .nss-library-footer { grid-template-columns: minmax(0, 1fr); }
-    .nss-screen-library.nss-library-grid .nss-library-paging { grid-area: 1 / 1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    .nss-library-page-status { grid-area: 1 / 1 / 2 / -1; }
-    .nss-screen-library.nss-library-grid .nss-library-paging .nss-menu-item { grid-row: 2; }
-    .nss-screen-library.nss-library-grid .nss-library-filters .nss-menu-item,
-    .nss-screen-library.nss-library-grid .nss-library-footer .nss-menu-item { display: flex; flex-direction: row; align-items: center; justify-content: center; text-align: center; }
-    .nss-screen-library.nss-library-grid .nss-library-filters .nss-menu-label,
-    .nss-screen-library.nss-library-grid .nss-library-footer .nss-menu-label { flex: 0 1 auto; text-align: center; }
-    .nss-screen-library.nss-library-grid .nss-library-footer .nss-util { grid-template-columns: minmax(0, 1fr); row-gap: 36px; }
-    .nss-screen-library.nss-library-grid .nss-util [data-menu="exit"] { grid-area: 2 / 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {

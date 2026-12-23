@@ -245,12 +245,12 @@ NSS.Library = (function () {
             ? [clampNum(value[0], 0, 1), clampNum(value[1], 0, 1)] : fallback;
     }
 
-    function normalizePage(raw, i, title, file, lastBg, poses, objects, cast) {
+    function normalizePage(raw, i, title, file, lastBg, poses, objects, cast, wordless) {
         const where = 'page ' + (i + 1);
         const p = raw && typeof raw === 'object' ? raw : {};
         const textParts = Array.isArray(p.textParts) ? p.textParts.map(plainText).filter(Boolean) : [];
         let text = textParts.length ? textParts.join(' ') : typeof p.text === 'string' ? p.text.replace(/\s+/g, ' ').trim() : '';
-        if (!text) { warn(title, where + ' has no text.'); text = ' '; }
+        if (!text && !wordless) { warn(title, where + ' has no text.'); text = ' '; }
         const speechSequence = !textParts.length ? normalizeSpeechSequence(p.speechSequence, text) : null;
         let action = typeof p.action === 'string' ? p.action.trim().toLowerCase() : '';
         if (!C.actions[action]) {
@@ -415,7 +415,7 @@ NSS.Library = (function () {
 
         let lastBg = DEFAULT_BG;
         const pages = def.pages.map(function (raw, i) {
-            const page = normalizePage(raw, i, title, file, lastBg, poses, objects, cast);
+            const page = normalizePage(raw, i, title, file, lastBg, poses, objects, cast, def.wordless === true);
             lastBg = page.bg;
             return page;
         });
@@ -431,6 +431,9 @@ NSS.Library = (function () {
             tags: storyTags((Array.isArray(def.tags) ? def.tags : []).concat(def.readingTag,
                 pages.some(p => p.action !== 'none') ? 'Animations' : 'No animations')),
             pageCount: pages.length,
+            wordless: def.wordless === true,
+            numberedCover: def.numberedCover === true || def.wordless === true,
+            numberedCover: def.numberedCover === true || def.wordless === true,
             requireFreshTurn: def.requireFreshTurn === true,
             // Every book continues spoken passages on the same picture.
             // Silent passages, actions and physical pages still wait for a press.

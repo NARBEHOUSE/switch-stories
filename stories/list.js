@@ -65,6 +65,10 @@
 window.NSS = window.NSS || {};
 
 NSS.STORY_LIST = [
+    'come-stay-with-me',
+    'i-love-to-read',
+    'whose-button-is-this',
+    'lost-toy',
     'abcd',
     'polaris-the-north-star',
     'little-ants-big-plan',

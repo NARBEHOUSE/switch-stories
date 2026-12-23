@@ -93,7 +93,7 @@ NSS.CONFIG = {
     settings: {
         imageDescriptions: {
             off: { label: 'Off', note: 'Read the story without extra picture descriptions.' },
-            on: { label: 'On', note: 'Describe each picture before reading and each action afterward. Press to continue. Descriptions speak only when Read Aloud is on.' }
+            on: { label: 'On', note: 'Describe each picture before reading and any actions you play. Press to continue. Descriptions speak only when Read Aloud is on.' }
         },
         readAloud: {
             on:  { label: 'On',  note: 'The words on each page are read aloud.' },
@@ -103,9 +103,13 @@ NSS.CONFIG = {
             on:  { label: 'On', note: 'Speak the story button directions, such as press to turn the page.' },
             off: { label: 'Off', note: 'Keep the story button directions on screen without speaking them.' }
         },
+        switchAnimations: {
+            on:  { label: 'On', note: 'Press to play an animation when a page has one.' },
+            off: { label: 'Off', note: 'Pictures stay still. Skip the extra press for animations.' }
+        },
         quickPageTurn: {
-            off: { label: 'Off', note: 'Finish reading each passage and play the page action before turning.' },
-            on:  { label: 'On', note: 'Press to interrupt the current part and start the next. After the last part, press for the animation, then again to turn the page.' }
+            off: { label: 'Off', note: 'Wait for reading to finish before moving on. This helps prevent accidental skips.' },
+            on:  { label: 'On', note: 'Press during reading to move ahead.' }
         },
         rate: {
             normal: { label: 'Normal', rate: 0.92 },
@@ -148,11 +152,11 @@ NSS.CONFIG = {
     libraryBackground: 'images/library-background.jpg',
     fireflies: 12,
 
-    storiesPerScreen: 9,     // three columns, up to three rows per library page
+    storiesPerScreen: 6,     // Pick a Book: three open books across, two rows
     maxPixelRatio: 2,        // crisp on 2x displays; cap the cost on very dense screens
 
     defaults: {
-        readAloud: 'on', rate: 'normal', imageDescriptions: 'off', storyPrompts: 'on', quickPageTurn: 'off',
+        readAloud: 'on', rate: 'normal', imageDescriptions: 'off', storyPrompts: 'on', switchAnimations: 'on', quickPageTurn: 'off',
         look: 'book', textSize: 'large', outline: 'yellow', characterSize: 'regular'
     }
 };

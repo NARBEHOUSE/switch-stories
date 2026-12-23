@@ -1,13 +1,17 @@
 /**
  * Switch Stories - the DOM interface on top of the scene.
  *
- * Screens: library, filters, lengths, story, settings, pause, pages, help. Every menu is a plain,
- * dark card. The library scrolls to keep full story details readable; other
- * menus scale to fit the window. Plain and calm
- * on purpose, as in Glow Pop: many players have CVI.
+ * Screens: home, library, book, filters, lengths, story, settings, pause, pages, help.
  *
- * The library shows big cover tiles (a few per screen, with More Stories when
- * there are more), then How to Play, Settings and Exit Game.
+ * home     the main menu, beside a pop-up book of the stories' characters
+ *          (js/menu-stage.js)
+ * library  Pick a Book: a shelf of small open books, six at a time, with Sort,
+ *          Filter and page arrows
+ * book     one book opened wide: Read This Book, Peek Inside, Back to Books
+ *
+ * Their look is in css/menus.css. The other menus are plain, dark cards that
+ * scale to fit the window. Calm on purpose, as in Glow Pop: many players have
+ * CVI. Simple High Contrast is black, with no page turns.
  *
  * Settings are grouped into short pages (Reading, Pages, How It Looks,
  * Switches, Sound & Voice) so the rows stay big. How It Looks has a small
@@ -22,11 +26,12 @@ window.NSS = window.NSS || {};
 NSS.UI = (function () {
     'use strict';
 
-    let screen = 'library';
-    let settingsFrom = 'library';
+    let screen = 'home';
+    let settingsFrom = 'home';
+    let bookId = '', bookView = 0, leaving = false, turning = 0;
     let page = 'top';
     let libraryPage = 0;
-    let librarySize = 3;
+    let librarySize = NSS.CONFIG.storiesPerScreen;
     let libraryTag = '';
     const SORT_KEY = 'nss-library-sort-v1';
     const SORTS = [
@@ -60,6 +65,17 @@ NSS.UI = (function () {
 
     /** A page to show in the How It Looks preview. */
     const SAMPLE_PAGE = { text: 'This is Rocky.', action: 'wag', object: null, bg: '#ffc9dc' };
+
+    /** Early pages Peek Inside shows. Other books show their first two pages. */
+    const PEEKS = {
+        'i-love-to-read': [1, 3], 'lost-toy': [2, 3], 'polaris-the-north-star': [1, 3],
+        'cat-and-dog-tea': [1, 3], 'froggy-family-goes-to-cape-cod': [1, 3],
+        'rocky-says-hello': [1, 3], 'the-bright-night': [1, 3]
+    };
+    const COVERS = ['#a8323f', '#1f6f8b', '#6a3d9a', '#2f7d4f', '#c2611c', '#2b4c9b'];
+    function reduced() {
+        try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
+    }
 
     // --- helpers -------------------------------------------------------------------
 
@@ -180,43 +196,51 @@ NSS.UI = (function () {
         el.pauseTip = node('span', 'nss-pause-tip', el.story, 'Hold Enter or tap Pause to bring up the menu.');
         el.pauseTip.setAttribute('aria-hidden', 'true');
 
-        // The library.
-        el.library = node('section', 'nss-screen nss-screen-library', el.root);
-        const lc = node('div', 'nss-card nss-card-library', el.library);
-        const head = node('div', 'nss-brand', lc);
-        node('span', 'nss-logo', head).innerHTML = ICON.book;
-        node('h1', 'nss-brand-title', head, 'Switch Stories');
-        node('p', 'nss-library-intro', lc, 'Switch-adapted books that open up stories to readers with a wider range of accessibility needs.');
-        const browseHeader = node('div', 'nss-library-header', lc);
-        const browse = node('div', 'nss-library-browse nss-library-filters', browseHeader);
-        el.sortBtn = menuItem(browse, 'Sort: Newest', 'sort');
-        el.sortBtn.classList.add('nss-sort-stories');
-        el.filterBtn = menuItem(browse, 'Filter Stories', 'filter');
-        el.filterBtn.classList.add('nss-filter-stories');
-        el.librarySettings = menuItem(browse, 'Settings', 'settings');
-        el.librarySettings.classList.add('nss-library-settings');
-        el.clearFilter = menuItem(browse, 'Show All', 'books');
-        el.clearFilter.classList.add('nss-clear-stories');
-        el.librarySub = node('p', 'nss-sub', browseHeader, 'Choose a story.');
+        // The main menu: choices on the left, the pop-up book on the right.
+        el.home = node('section', 'nss-screen nss-home', el.root);
+        const hp = node('div', 'nss-panel nss-home-panel', el.home);
+        const brand = node('h1', 'nss-home-title', hp);
+        node('span', '', brand, 'Switch');
+        node('span', '', brand, 'Stories');
+        el.homeList = node('div', 'nss-home-list', hp);
+        [['books', 'Pick a Book', 'books'], ['help', 'How to Play', 'help'], ['settings', 'Settings', 'settings'], ['exit', 'Exit Game', 'exit']]
+            .filter(m => !(m[0] === 'exit' && NSS.STANDALONE))
+            .forEach(m => { menuItem(el.homeList, m[1], m[2]).dataset.home = m[0]; });
+        NSS.MenuStage.build(el.home);
+
+        // Pick a Book: a shelf of small open books.
+        el.library = node('section', 'nss-screen nss-shelf', el.root);
+        const lc = node('div', 'nss-panel nss-shelf-panel', el.library);
+        const head = node('div', 'nss-shelf-head', lc);
+        const heading = node('div', 'nss-shelf-heading', head);
+        node('h2', 'nss-shelf-title', heading, 'Pick a Book');
+        el.librarySub = node('p', 'nss-shelf-sub', heading);
         el.librarySub.setAttribute('aria-live', 'polite');
-        const settingsNote = node('p', 'nss-library-note nss-settings-note', browseHeader);
-        node('span', '', settingsNote, 'Use ');
-        node('strong', '', settingsNote, 'Settings');
-        node('span', '', settingsNote, ' to adjust reading, visuals, sound and switch controls. Turn on Image Descriptions under ');
-        node('strong', '', settingsNote, 'Reading');
-        node('span', '', settingsNote, '.');
-        el.tiles = node('div', 'nss-tiles', lc);
-        el.libraryEmpty = node('p', 'nss-sub', lc, 'No stories match this filter. Choose another filter or show all stories.');
-        el.libraryPaging = node('div', 'nss-library-browse nss-library-paging', lc);
-        el.libraryPrevious = button('nss-menu-item', el.libraryPaging, 'Previous stories');
-        el.libraryPageStatus = node('span', 'nss-library-page-status', el.libraryPaging);
-        el.libraryNext = button('nss-menu-item', el.libraryPaging, 'Next stories');
-        el.libraryUtil = node('div', 'nss-util', lc);
-        menuItem(el.libraryUtil, 'How to Play', 'help').dataset.menu = 'help';
-        // The standalone copy (opened from a file, outside the hub) has no hub to go back to.
-        if (!NSS.STANDALONE) menuItem(el.libraryUtil, 'Exit Game', 'exit').dataset.menu = 'exit';
-        const libraryFooter = node('div', 'nss-library-footer', lc);
-        libraryFooter.append(el.libraryPaging, el.libraryUtil);
+        el.sortBtn = menuItem(head, 'Sort: Newest', 'sort');
+        el.filterBtn = menuItem(head, 'Filter Stories', 'filter');
+        el.clearFilter = menuItem(head, 'Show All', 'books');
+        el.tiles = node('div', 'nss-shelf-books', lc);
+        el.libraryEmpty = node('p', 'nss-shelf-sub', lc, 'No stories match this filter. Choose another filter or show all stories.');
+        const foot = node('div', 'nss-shelf-foot', lc);
+        el.libraryPrevious = menuItem(foot, 'Previous Books', 'back');
+        el.libraryNext = menuItem(foot, 'Next Books', 'more');
+        el.libraryHome = menuItem(foot, 'Main Menu', 'book');
+
+        // One book, opened wide.
+        el.book = node('section', 'nss-screen nss-opened', el.root);
+        const bp = node('div', 'nss-panel nss-opened-panel', el.book);
+        el.bigBook = node('div', 'bk bk-big', bp);
+        node('div', 'bk-cover', el.bigBook);
+        el.bigLeft = node('div', 'bk-page bk-left', el.bigBook);
+        el.bigRight = node('div', 'bk-page bk-right', el.bigBook);
+        el.bigLeaf = node('div', 'bk-leaf', el.bigBook);
+        el.leafFront = node('div', 'bk-page bk-face', el.bigLeaf);
+        el.leafBack = node('div', 'bk-page bk-face bk-face-back', el.bigLeaf);
+        const choices = node('div', 'nss-opened-choices', bp);
+        el.bookRead = menuItem(choices, 'Read This Book', 'play');
+        el.bookRead.classList.add('nss-primary');
+        el.bookPeek = menuItem(choices, 'Peek Inside', 'eye');
+        el.bookBack = menuItem(choices, 'Back to Books', 'back');
 
         el.filters = node('section', 'nss-screen', el.root);
         const fc = card(el.filters, 'Filter Stories', 'Browse by most read, page count, or tag.');
@@ -389,15 +413,19 @@ NSS.UI = (function () {
 
     function show(name) {
         screen = name;
-        ['library', 'filters', 'lengths', 'story', 'settings', 'pause', 'pages', 'help'].forEach(function (k) { el[k].classList.toggle('show', k === name); });
+        ['home', 'library', 'book', 'filters', 'lengths', 'story', 'settings', 'pause', 'pages', 'help'].forEach(function (k) { el[k].classList.toggle('show', k === name); });
         el.root.dataset.screen = name;
         el.root.dataset.pauseMode = S().get('pauseMode');
         el.root.classList.toggle('story-open', NSS.Story.active());
         applyLook();
+        leaving = false;
+        el.book.classList.remove('leaving');
+        if (name === 'home') NSS.MenuStage.start(); else NSS.MenuStage.stop();
 
         if (name === 'settings') { openPage('top'); return; }
         if (name === 'help') renderHelp();
         if (name === 'library') renderLibrary();
+        if (name === 'book') renderBook();
         if (name === 'filters') renderFilters();
         if (name === 'lengths') renderLengths();
         if (name === 'pages') {
@@ -411,7 +439,9 @@ NSS.UI = (function () {
         paintPictures();
 
         const line = {
-            library: librarySummary() + '. Choose a story.',
+            home: 'Switch Stories.',
+            library: 'Pick a Book. ' + librarySummary() + '.',
+            book: bookLine(),
             filters: 'Filter Stories. Browse by most read, page count, or tag, or show all stories.',
             lengths: 'By Page Count. Choose how many pages. Counts include title and ending pages.',
             pause: 'Paused.',
@@ -423,13 +453,12 @@ NSS.UI = (function () {
 
     function current() { return screen; }
 
-    /** Library text stays full size; other menu cards scale to fit. */
+    /** Menu cards scale to fit. The main menu, shelf and opened book size themselves. */
     function fit() {
         const sec = el[screen];
         const c = sec && sec.querySelector && sec.querySelector('.nss-card');
         if (!c) return;
         c.style.setProperty('--card-scale', '1');
-        if (screen === 'library') return;
         const w = c.offsetWidth, h = c.offsetHeight;
         if (!w || !h) return;
         const s = Math.min(displayScale(), (window.innerWidth - 16) / w, (window.innerHeight - 16) / h);
@@ -443,13 +472,19 @@ NSS.UI = (function () {
     }
 
     /** Still pictures (cover tiles, settings preview) are drawn when they change, not every frame. */
+    let paintQueued = false;
     function paintPictures() {
+        if (paintQueued) return;         // a book's pictures arrive together: draw once
+        paintQueued = true;
         requestAnimationFrame(function () {
-            if (screen === 'library') {
-                el.tiles.querySelectorAll('.nss-tile').forEach(function (t) {
-                    const story = NSS.Library.get(t.dataset.story);
-                    const s = story && sizedContext(t.querySelector('.nss-pic'));
-                    if (s) NSS.Scene.paintStill(s.c, s.w, s.h, story.pages[0], { cover: true });
+            paintQueued = false;
+            if (screen === 'library' || screen === 'book') {
+                el[screen].querySelectorAll('canvas[data-story]').forEach(function (canvas) {
+                    const story = NSS.Library.get(canvas.dataset.story);
+                    const s = story && sizedContext(canvas);
+                    // One picture that cannot be drawn must not blank the other books.
+                    try { if (s) NSS.Scene.paintStill(s.c, s.w, s.h, story.pages[Number(canvas.dataset.page)], { cover: true }); }
+                    catch (e) { console.warn('[NSS] Could not draw a picture for ' + story.title + ':', e); }
                 });
             } else if (screen === 'settings' && page === 'look') {
                 const s = sizedContext(el.previewPic);
@@ -457,10 +492,23 @@ NSS.UI = (function () {
                 const current = NSS.Story.view();
                 const first = NSS.Library.all()[0];
                 const previewPage = current ? current.page : (first && first.pages[1] ? first.pages[1] : SAMPLE_PAGE);
-                if (s) NSS.Scene.paintPreview(s.c, s.w, s.h, previewPage);
+                if (s) NSS.Scene.paintPreview(s.c, s.w, s.h, previewPage, current?.still ? current.progress : 0);
             }
         });
     }
+
+    function storyCanvas(parent, story, pageIndex, cls) {
+        const canvas = node('canvas', cls || 'bk-pic', parent);
+        canvas.dataset.story = story.id;
+        canvas.dataset.page = String(pageIndex);
+        canvas.setAttribute('aria-hidden', 'true');
+        return canvas;
+    }
+    function coverColor(story) {
+        const i = NSS.Library.all().indexOf(story);
+        return COVERS[(i < 0 ? 0 : i) % COVERS.length];
+    }
+    function pagesLabel(story) { return story.pageCount + (story.pageCount === 1 ? ' page' : ' pages'); }
 
     // --- library ---------------------------------------------------------------------
 
@@ -527,35 +575,30 @@ NSS.UI = (function () {
         const list = storiesOnScreen();
         el.tiles.innerHTML = '';
         el.library.scrollTop = 0;
-        el.library.classList.add('nss-library-grid');
-        el.tiles.style.setProperty('--tiles', '3');
         list.forEach(function (story) {
-            const t = button('nss-tile', el.tiles);
+            const t = button('nss-shelf-book', el.tiles);
             t.dataset.story = story.id;
             t.setAttribute('aria-label', story.title);
-            node('canvas', 'nss-pic', t).setAttribute('aria-hidden', 'true');
-            const copy = node('span', 'nss-tile-copy', t);
-            node('span', 'nss-tile-label', copy, story.title);
-            const description = node('span', 'nss-tile-description', copy, story.description);
+            const bk = node('span', 'bk', t);
+            bk.style.setProperty('--cover', coverColor(story));
+            node('span', 'bk-cover', bk);
+            storyCanvas(node('span', 'bk-page bk-left', bk), story, 0);
+            const right = node('span', 'bk-page bk-right', bk);
+            node('span', 'bk-title', right, story.title);
+            node('span', 'bk-count', right, pagesLabel(story));
+            // The corner that flutters when this book is highlighted.
+            node('span', 'bk-corner', bk);
+            const description = node('span', 'nss-shelf-about', t, story.description);
             description.id = 'description-' + story.id;
-            const badges = node('span', 'nss-story-tags', copy);
-            badges.id = 'tags-' + story.id;
-            node('span', 'nss-story-tag nss-page-count', badges, story.pageCount + (story.pageCount === 1 ? ' page' : ' pages'));
-            story.tags.forEach(tag => {
-                const reading = tag.toLowerCase() === story.readingTag.toLowerCase();
-                const badge = node('span', 'nss-story-tag' + (reading ? ' nss-reading-tag' : ''), badges, tag);
-                if (reading) badge.title = 'Reading support: ' + tag;
-            });
-            t.setAttribute('aria-describedby', [description.id, badges.id].join(' '));
+            t.setAttribute('aria-describedby', description.id);
         });
         const none = !NSS.Library.all().length;
         el.librarySub.textContent = none ? 'No stories yet.' : librarySummary() +
             (libraryPages() > 1 ? ' · Page ' + (libraryPage + 1) + ' of ' + libraryPages() : '');
         el.libraryEmpty.hidden = none || list.length > 0;
-        el.libraryPaging.hidden = libraryPages() <= 1;
+        el.libraryPrevious.hidden = el.libraryNext.hidden = libraryPages() <= 1;
         el.libraryPrevious.disabled = libraryPage === 0;
         el.libraryNext.disabled = libraryPage === libraryPages() - 1;
-        el.libraryPageStatus.textContent = 'Page ' + (libraryPage + 1) + ' of ' + libraryPages();
         el.clearFilter.style.display = hasLibraryFilter() ? '' : 'none';
         el.filterBtn.querySelector('.nss-menu-label').textContent = hasLibraryFilter() ? 'Change Filter' : 'Filter Stories';
         el.sortBtn.querySelector('.nss-menu-label').textContent = 'Sort: ' + sortLabel();
@@ -662,9 +705,7 @@ NSS.UI = (function () {
                 NSS.Input.refresh(true, 'library:sort');
                 NSS.Input.announce('Sort: ' + sortLabel());
             } }, { id: 'library:filter', el: el.filterBtn, speak: hasLibraryFilter() ? 'Change Filter' : 'Filter Stories',
-            action: function () { filterPage = 0; show('filters'); } },
-            { id: 'library:settings', el: el.librarySettings, speak: 'Settings',
-                action: function () { settingsFrom = 'library'; show('settings'); } }];
+            action: function () { filterPage = 0; show('filters'); } }];
         if (hasLibraryFilter()) list.push({ id: 'library:clear', el: el.clearFilter, speak: 'Show All Stories', action: function () { chooseLibraryFilter(); } });
         storiesOnScreen().forEach(function (story) {
             list.push({
@@ -672,25 +713,173 @@ NSS.UI = (function () {
                 el: el.tiles.querySelector('[data-story="' + CSS.escape(story.id) + '"]'),
                 speak: story.title,
                 description: story.description,
-                action: function () { NSS.Game.openStory(story.id); }
+                action: function () { openBook(story.id); }
             });
         });
         if (libraryPages() > 1) {
             if (!el.libraryPrevious.disabled) list.push({
                 id: 'library:previous', el: el.libraryPrevious,
-                speak: 'Previous stories. Page ' + libraryPage + ' of ' + libraryPages(),
+                speak: 'Previous books. Page ' + libraryPage + ' of ' + libraryPages(),
                 action: () => changeLibraryPage(-1)
             });
             if (!el.libraryNext.disabled) list.push({
                 id: 'library:next', el: el.libraryNext,
-                speak: 'Next stories. Page ' + (libraryPage + 2) + ' of ' + libraryPages(),
+                speak: 'Next books. Page ' + (libraryPage + 2) + ' of ' + libraryPages(),
                 action: () => changeLibraryPage(1)
             });
         }
-        return list.concat([
-            { id: 'library:help', el: el.libraryUtil.querySelector('[data-menu="help"]'), speak: 'How to Play', action: function () { show('help'); } },
-            { id: 'library:exit', el: el.libraryUtil.querySelector('[data-menu="exit"]'), speak: 'Exit Game', action: function () { NSS.Game.exit(); } }
-        ]);
+        list.push({ id: 'library:home', el: el.libraryHome, speak: 'Main Menu', action: function () { show('home'); } });
+        return list;
+    }
+
+    // --- the main menu ----------------------------------------------------------------
+
+    const HOME_ACTIONS = {
+        books: function () { show('library'); },
+        help: function () { show('help'); },
+        settings: function () { settingsFrom = 'home'; show('settings'); },
+        exit: function () { NSS.Game.exit(); }
+    };
+    function homeScannables() {
+        return Array.from(el.homeList.children).map(b => ({
+            id: 'home:' + b.dataset.home, el: b, speak: b.querySelector('.nss-menu-label').textContent,
+            action: HOME_ACTIONS[b.dataset.home]
+        }));
+    }
+
+    // --- one opened book ----------------------------------------------------------------
+
+    function peekPages(story) {
+        // Never reach the ending of a very short book.
+        return (PEEKS[story.id] || [1, 2]).filter(i => i < story.pages.length - 1);
+    }
+    function bookLine() {
+        const story = NSS.Library.get(bookId);
+        return story ? story.title + '. ' + pagesLabel(story) + '. Read this book, or peek inside.' : '';
+    }
+
+    /** Fill one side of the opened book. View 0 is about the book; the others are peeks. */
+    function fillPage(target, story, view, side) {
+        target.replaceChildren();
+        target.classList.toggle('bk-peek', view > 0);
+        if (!view) {
+            if (side === 'left') { storyCanvas(target, story, 0); return; }
+            const about = node('div', 'bk-about', target);
+            node('h2', 'bk-title', about, story.title);
+            node('p', 'bk-teaser', about, story.description);
+            const tags = node('div', 'bk-tags', about);
+            node('span', 'bk-tag bk-tag-pages', tags, pagesLabel(story));
+            story.tags.forEach(tag => node('span', 'bk-tag', tags, tag));
+            return;
+        }
+        // One wide picture runs across both pages, with the page's words below it.
+        const index = peekPages(story)[view - 1], p = story.pages[index];
+        storyCanvas(node('div', 'bk-wide', target), story, index, 'bk-wide-pic bk-wide-' + side);
+        const words = (p.textParts ? p.textParts[0] : p.text).trim();
+        if (side === 'left') node('p', 'bk-caption', target, words || 'A picture from the story');
+        else node('p', 'bk-caption bk-caption-page', target, 'Page ' + (index + (story.numberedCover ? 1 : 0)));
+    }
+
+    function peekLabel() {
+        const story = NSS.Library.get(bookId);
+        if (!bookView) return 'Peek Inside';
+        return bookView < peekPages(story).length ? 'Next Picture' : 'About This Book';
+    }
+    function setPeekLabel() { el.bookPeek.querySelector('.nss-menu-label').textContent = peekLabel(); }
+
+    function renderBook() {
+        const story = NSS.Library.get(bookId);
+        turning++;
+        bookView = 0;
+        el.bigLeaf.classList.remove('on');
+        el.bigBook.style.setProperty('--cover', coverColor(story));
+        fillPage(el.bigLeft, story, 0, 'left');
+        fillPage(el.bigRight, story, 0, 'right');
+        el.bookPeek.style.display = peekPages(story).length ? '' : 'none';
+        setPeekLabel();
+    }
+
+    /** Turn one page of the opened book: forward to a peek, back to its details. */
+    function turnBook(view) {
+        const story = NSS.Library.get(bookId), from = bookView, back = view < from, token = ++turning;
+        bookView = view;
+        const settle = function () {
+            if (token !== turning) return;
+            fillPage(el.bigLeft, story, view, 'left');
+            fillPage(el.bigRight, story, view, 'right');
+            el.bigLeaf.classList.remove('on');
+            paintPictures();
+        };
+        if (reduced() || S().cvi() || !el.bigLeaf.animate) { settle(); return Promise.resolve(); }
+        // The moving leaf has the earlier spread's right page on its front and
+        // the later spread's left page on its back.
+        const early = back ? view : from, late = back ? from : view;
+        fillPage(el.bigLeft, story, early, 'left');
+        fillPage(el.leafFront, story, early, 'right');
+        fillPage(el.leafBack, story, late, 'left');
+        fillPage(el.bigRight, story, late, 'right');
+        el.bigLeaf.classList.add('on');
+        paintPictures();
+        const frames = [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-180deg)' }];
+        const move = el.bigLeaf.animate(back ? frames.reverse() : frames, { duration: 850, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'both' });
+        return Promise.resolve(move.finished).catch(() => {}).then(function () { settle(); if (move.cancel) move.cancel(); });
+    }
+
+    function openBook(id) {
+        const story = NSS.Library.get(id);
+        if (!story) return;
+        const shelf = el.tiles.querySelector('[data-story="' + CSS.escape(id) + '"] .bk');
+        const from = shelf && shelf.getBoundingClientRect();
+        bookId = id;
+        show('book');
+        // Start loading the peeks now, so their pages are ready to turn to.
+        peekPages(story).forEach(function (i) {
+            const c = document.createElement('canvas');
+            c.width = 40; c.height = 25;
+            NSS.Scene.paintStill(c.getContext('2d'), 40, 25, story.pages[i], { cover: true });
+        });
+        // The small book glides from its place on the shelf and grows.
+        const to = el.bigBook.getBoundingClientRect();
+        if (!from || !from.width || !to.width || reduced() || S().cvi() || !el.bigBook.animate) return;
+        const x = from.left + from.width / 2 - to.left - to.width / 2, y = from.top + from.height / 2 - to.top - to.height / 2;
+        el.bigBook.animate([
+            { transform: 'translate(' + x + 'px,' + y + 'px) scale(' + from.width / to.width + ',' + from.height / to.height + ')' },
+            { transform: 'none' }
+        ], { duration: 700, easing: 'cubic-bezier(.22,.8,.3,1)' });
+    }
+
+    function readBook() {
+        if (leaving) return;
+        const id = bookId;
+        if (reduced() || S().cvi()) { NSS.Game.openStory(id); return; }
+        leaving = true;
+        NSS.Input.setEnabled(false);
+        el.book.classList.add('leaving');
+        setTimeout(function () {
+            NSS.Input.setEnabled(true);
+            if (screen === 'book' && leaving && bookId === id) NSS.Game.openStory(id);
+            leaving = false;
+        }, 650);
+    }
+
+    function bookScannables() {
+        const list = [{ id: 'book:read', el: el.bookRead, speak: 'Read This Book', action: readBook }];
+        const story = NSS.Library.get(bookId);
+        if (story && peekPages(story).length) list.push({ id: 'book:peek', el: el.bookPeek, speak: peekLabel, action: function () {
+            if (leaving) return;
+            const count = peekPages(story).length;
+            turnBook(bookView < count ? bookView + 1 : 0);
+            setPeekLabel();
+            NSS.Input.refresh(false);
+            const p = bookView ? story.pages[peekPages(story)[bookView - 1]] : null;
+            NSS.Input.announce(p ? (p.textParts ? p.textParts[0] : p.text).trim() || 'A picture from the story.' : story.title + '.');
+        } });
+        list.push({ id: 'book:back', el: el.bookBack, speak: 'Back to Books', action: function () {
+            if (leaving) return;
+            const id = bookId;
+            show('library'); NSS.Input.refresh(true, 'library:' + id);
+        } });
+        return list;
     }
 
     function changeLibraryPage(direction) {
@@ -705,6 +894,9 @@ NSS.UI = (function () {
     /** Put a page's words on screen. */
     let readingParts = null;
     function setWords(text, parts) {
+        const book = NSS.Story.view()?.story;
+        el.story.classList.toggle('wordless', !!book?.wordless);
+        el.story.dataset.story = book?.id || '';
         el.words.textContent = text;
         readingParts = parts || null;
         reserveReadingHeight();
@@ -834,15 +1026,16 @@ NSS.UI = (function () {
         pageGroup = Math.max(0, Math.min(pageGroup, Math.ceil(last / PAGES_PER_GROUP) - 1));
         const first = pageGroup * PAGES_PER_GROUP + 1;
         const end = Math.min(last, first + PAGES_PER_GROUP - 1);
-        el.pageStatus.textContent = last ? 'Pages ' + first + ' to ' + end + ' of ' + last : 'Cover';
+        const offset = v && v.story.numberedCover ? 1 : 0; // The numbered cover is a separate choice.
+        el.pageStatus.textContent = last ? 'Pages ' + (first + offset) + ' to ' + (end + offset) + ' of ' + (last + offset) : 'Cover';
         el.pageChoices.innerHTML = '';
         for (let i = first; i <= end; i++) {
             const currentPage = i === v.index;
             const b = button('nss-menu-item nss-page-choice', el.pageChoices);
             b.dataset.storyPage = String(i);
-            b.setAttribute('aria-label', 'Page ' + i + (i === last ? ', The End' : '') + (currentPage ? ', current page' : ''));
+            b.setAttribute('aria-label', 'Page ' + (i + offset) + (i === last ? ', The End' : '') + (currentPage ? ', current page' : ''));
             if (currentPage) b.setAttribute('aria-current', 'page');
-            node('span', 'nss-page-number', b, String(i));
+            node('span', 'nss-page-number', b, String(i + offset));
             node('span', 'nss-page-caption', b, currentPage ? 'Current' : i === last ? 'The End' : 'Page');
         }
         el.pagePrevious.disabled = pageGroup === 0;
@@ -882,14 +1075,18 @@ NSS.UI = (function () {
         const lines = [auto
             ? '*Choose a book:* The highlight moves for you. Press *Enter* to choose.'
             : '*Choose a book:* Press *Space* to move the highlight. Press *Enter* to choose. Hold *Space* to go back.'];
+        const animations = S().is('switchAnimations', 'on');
         lines.push(scanMode()
-            ? '*Read:* Choose the button below the picture. It tells you when to keep reading, play an animation, or turn the page.'
+            ? (animations
+                ? '*Read:* Choose the button below the picture. It tells you when to keep reading, play an animation, or turn the page.'
+                : '*Read:* Choose the button below the picture to keep reading or turn the page.')
             : '*Read:* Press and release your switch, or tap the screen. Follow the button below the picture.');
         let parking = false;
         try { parking = auto && window.NarbeScanManager.getSettings().parking !== 'off'; } catch (e) { /* no scan manager */ }
         if (parking && scanMode()) lines.push('*Parking:* Each page starts parked, so nothing moves while it is read. Press *Enter* to start the scan.');
         lines.push('*Listen:* With *Read Aloud* on, the words continue automatically. Page turns wait for you.');
-        if (S().is('quickPageTurn', 'on')) lines.push('*Quick Page Turn:* Press during speech to move ahead. Animations still finish.');
+        if (S().is('quickPageTurn', 'on')) lines.push('*Quick Page Turn:* Press during speech to move ahead.' +
+            (animations ? ' Animations still finish.' : ''));
         if (S().is('imageDescriptions', 'on')) lines.push('*Picture descriptions:* Press after each description to continue.');
         lines.push(scanMode()
             ? '*Pause:* Choose *Pause* to change settings or jump to another page.'
@@ -934,7 +1131,7 @@ NSS.UI = (function () {
             { id: 'help:read', el: el.helpTitle, speak: 'How to Play', action: readAloud },
             {
                 id: 'help:back', el: el.helpBack, speak: 'Back',
-                action: function () { NSS.Voice.cancel(); show(NSS.Story.active() ? 'pause' : 'library'); }
+                action: function () { NSS.Voice.cancel(); show(NSS.Story.active() ? 'pause' : 'home'); }
             }
         ];
     }
@@ -959,9 +1156,9 @@ NSS.UI = (function () {
 
     function quickPageTurnNote() {
         if (!S().is('readAloud', 'on')) return 'Read Aloud is off. Press to move on at your own pace.';
-        return S().is('quickPageTurn', 'on')
-            ? 'Press during reading to move ahead. Animations still play before the page turns.'
-            : 'Wait for reading to finish before moving on. This helps prevent accidental skips.';
+        const note = S().option('quickPageTurn').note;
+        return S().is('quickPageTurn', 'on') && S().is('switchAnimations', 'on')
+            ? note + ' Animations still play before the page turns.' : note;
     }
 
     /**
@@ -985,13 +1182,14 @@ NSS.UI = (function () {
     function settingChanged(key) {
         if (/^(look|textSize|outline|characterSize)$/.test(key)) { applyLook(); NSS.Scene.refresh(); }
         if (NSS.Story.settingChanged) NSS.Story.settingChanged(key);
+        if (key === 'switchAnimations') NSS.Scene.refresh();
     }
 
     function backItem() {
         return {
             id: 'back', label: '← Back', icon: 'back', nav: true,
             action: () => {
-                if (page === 'top') show(settingsFrom === 'pause' ? 'pause' : 'library');
+                if (page === 'top') show(settingsFrom === 'pause' ? 'pause' : 'home');
                 else openPage('top', 'set:' + page);
             }
         };
@@ -1020,6 +1218,8 @@ NSS.UI = (function () {
                 gameSetting('imageDescriptions', 'Image Descriptions'),
                 gameSetting('storyPrompts', 'Speak Story Prompts'),
                 gameSetting('rate', 'Reading Speed', () => 'This is how fast the computer voice reads.'),
+                { ...gameSetting('switchAnimations', 'Switch Animations'),
+                    note: s.option('switchAnimations').note },
                 { ...gameSetting('quickPageTurn', 'Quick Page Turn', quickPageTurnNote),
                     note: quickPageTurnNote() },
                 backItem()
@@ -1184,6 +1384,8 @@ NSS.UI = (function () {
 
     function scannables() {
         switch (screen) {
+            case 'home': return homeScannables();
+            case 'book': return bookScannables();
             case 'library': return libraryScannables();
             case 'filters': return filterScannables();
             case 'lengths': return lengthScannables();
@@ -1200,12 +1402,13 @@ NSS.UI = (function () {
     /** Where the shared "Parked" badge lives, outside the choices. */
     function scanContext() {
         if (!scanHost) scanHost = node('div', 'nss-scan-status');
-        const parent = screen === 'story' ? el.story : el[screen] && el[screen].querySelector('.nss-card');
+        const parent = screen === 'story' ? el.story : el[screen] && el[screen].querySelector('.nss-card, .nss-panel');
         if (parent && scanHost.parentElement !== parent) parent.prepend(scanHost);
         let key = screen;
         if (screen === 'story') key = NSS.Story.isChoosing() ? 'story:end' : 'story:' + S().get('pauseMode');
         else if (screen === 'settings') key = 'settings:' + page;
         else if (screen === 'library') key = 'library:' + librarySort + ':' + (libraryLength ? 'pages:' + libraryLength : 'tag:' + libraryTag) + ':' + libraryPage;
+        else if (screen === 'book') key = 'book:' + bookId;
         else if (screen === 'filters') key = 'filters:' + filterPage;
         else if (screen === 'pages') key = 'pages:' + pageGroup;
         return { key: key, host: scanHost };
@@ -1214,6 +1417,7 @@ NSS.UI = (function () {
     return {
         build: build,
         show: show,
+        view: function () { return { screen: screen, book: bookId, peek: bookView }; },
         current: current,
         page: function () { return page; },
         scannables: scannables,

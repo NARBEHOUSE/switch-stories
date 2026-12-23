@@ -869,6 +869,42 @@ NSS.Illustrations = (function () {
         }
     }
 
+    // Real Heroes has people and furniture right up to the trim. On wide
+    // displays keep the whole painting at one scale and carry the cover's
+    // sunburst into the margins. Fade the paper into the existing caption wash.
+    function heroMargins(ctx, frame, w, cover) {
+        const { x, y, w: fw, h: fh } = frame;
+        const cx = x + fw / 2, cy = y + fh * 0.524; // centre of the painted rays
+        const reach = Math.max(cx, w - cx);
+        function tint(top, middle = top, bottom = top) {
+            const g = ctx.createLinearGradient(0, y, 0, y + fh);
+            g.addColorStop(0, top); g.addColorStop(0.5, middle); g.addColorStop(0.91, bottom);
+            g.addColorStop(1, bottom.slice(0, 7) + '00');
+            return g;
+        }
+        ctx.fillStyle = cover ? tint('#ffdb36', '#ffea52', '#ffdc38') : tint('#ffdf9e', '#fff1c9', '#ffd491');
+        ctx.fillRect(0, 0, w, y + fh);
+        ctx.fillStyle = tint(cover ? '#ffb72c' : '#ea974329');
+        // Match the angles on each side of the original hand-drawn cover.
+        for (const dir of [-1, 1]) {
+            const slopes = dir < 0 ? [-0.525, -0.352, -0.179, 0, 0.162, 0.32]
+                : [-0.525, -0.336, -0.178, 0, 0.178, 0.366];
+            ctx.beginPath();
+            for (let i = 0; i < slopes.length; i += 2) {
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(cx + dir * reach, cy + slopes[i] * reach);
+                ctx.lineTo(cx + dir * reach, cy + slopes[i + 1] * reach);
+            }
+            ctx.fill();
+        }
+        if (!cover) {
+            const ink = Math.max(1, fh * 0.004);
+            ctx.fillStyle = tint('#502919');
+            ctx.fillRect(x - ink, 0, ink, y + fh);
+            ctx.fillRect(x + fw, 0, ink, y + fh);
+        }
+    }
+
     // Keep the important scene above the words and extend only outer scenery.
     function drawSpread(ctx, imageFor, w, pictureH, page, st) {
         if (NSS.Settings.cvi() && page.spreadAction) return drawSimpleSpread(ctx, imageFor, w, pictureH, page, st);
@@ -882,16 +918,19 @@ NSS.Illustrations = (function () {
         if(page.spreadAlignTop)frame.y=Math.min(0,frame.y);
         ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
         landscapeWash(ctx, img, frame, w, fullH);
-        const core = page.spreadCore;
-        const mask = (!core && frame.x > 0 ? 1 : 0) | (!core && frame.x + frame.w < w ? 2 : 0) |
+        const wideHeroes = page.story.id === 'real-heroes' && (frame.x > 0.5 || frame.x + frame.w < w - 0.5);
+        const coverArt = wideHeroes && page.spread.image === page.story.pages[0].spread.image;
+        if (wideHeroes) heroMargins(ctx, frame, w, coverArt);
+        const core = wideHeroes ? null : page.spreadCore;
+        const fadeSides = coverArt || (!wideHeroes && !core);
+        const mask = (fadeSides && frame.x > 0 ? 1 : 0) | (fadeSides && frame.x + frame.w < w ? 2 : 0) |
             (frame.y > 0 ? 4 : 0) | (frame.y + frame.h < fullH ? 8 : 0);
         const painting = softEdges(img, mask, 0.09);
         if (core) {
             const sx = [0, core[0] * img.width, core[1] * img.width, img.width];
             const dx = [Math.min(0, frame.x), frame.x + core[0] * frame.w,
                 frame.x + core[1] * frame.w, Math.max(w, frame.x + frame.w)];
-            // Added panoramic scenery fills wide monitors, with no vertical
-            // strip stretching, mirrored furniture, or repeated characters.
+            // For panoramas the outer bands contain extendable scenery.
             for (let i = 0; i < 3; i++) ctx.drawImage(painting,
                 sx[i], 0, sx[i + 1] - sx[i], img.height,
                 dx[i], frame.y, dx[i + 1] - dx[i], frame.h);

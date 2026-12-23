@@ -58,9 +58,7 @@ NSS.Settings = (function () {
     }
 
     function clamp() {
-        // Discard retired options, including a saved animation-off preference.
         delete settings.narration;
-        delete settings.switchAnimations;
         // A saved choice that no longer exists in CONFIG falls back to the default.
         LISTED.forEach(function (key) {
             if (typeof settings[key] !== 'string' || !Object.prototype.hasOwnProperty.call(C.settings[key], settings[key])) {
@@ -84,6 +82,8 @@ NSS.Settings = (function () {
                 // Recover story-only choices even from a mixed save. Only a Stories
                 // look identifies Stories as the last writer of shared fields.
                 LISTED.forEach(function (key) {
+                    // Ignore the retired animation preference in the old shared save.
+                    if (firstLoad && key === 'switchAnimations') return;
                     if (typeof saved[key] === 'string') settings[key] = saved[key];
                 });
                 settings.pauseMode = saved.pauseMode;

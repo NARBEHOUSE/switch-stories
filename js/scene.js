@@ -1094,6 +1094,10 @@ NSS.Scene = (function () {
      *   zoom   bigger, for the small cover tiles
      */
     function drawPage(w, pictureH, page, st) {
+        if (page.story.id === 'come-stay-with-me' && NSS.ComeStay) return NSS.ComeStay.draw(ctx, w, pictureH, page, st);
+        if (page.story.id === 'i-love-to-read' && NSS.LoveToRead) return NSS.LoveToRead.draw(ctx, imageFor, w, pictureH, page, st);
+        if (page.story.id === 'whose-button-is-this' && NSS.WhoseButton) return NSS.WhoseButton.draw(ctx, imageFor, w, pictureH, page, st);
+        if (page.story.id === 'lost-toy' && NSS.LostToy) return NSS.LostToy.draw(ctx, imageFor, w, pictureH, page, st);
         if (page.story.id === 'abcd' && page.alphabet && NSS.ABCD) return NSS.ABCD.draw(ctx, imageFor, w, pictureH, page, st);
         if (page.spread) return NSS.Illustrations.drawSpread(ctx, imageFor, w, pictureH, page, st);
         if (page.illustration) return NSS.Illustrations.draw(ctx, imageFor, w, pictureH, page, st, time);
@@ -1397,11 +1401,11 @@ NSS.Scene = (function () {
      * A small copy of the whole story screen - the picture and the words - so
      * a caregiver sees Look and Text Size change as they are chosen.
      */
-    function paintPreview(target, w, h, page) {
+    function paintPreview(target, w, h, page, progress = 0) {
         withContext(target, function () {
             const cvi = S().cvi(), xl = S().is('textSize', 'xl');
             const boxH = h * (xl ? 0.34 : 0.3), pad = Math.max(4, w * 0.014);
-            drawPage(w, h - boxH - pad, page, { state: 'idle', h: h, fullBleed: true });
+            drawPage(w, h - boxH - pad, page, { state: 'idle', p: progress, h: h, fullBleed: true });
             if (!cvi) {
                 const fadeTop = h - boxH - pad * 4;
                 const shade = ctx.createLinearGradient(0, fadeTop, 0, h);
@@ -1452,7 +1456,7 @@ NSS.Scene = (function () {
     function frame(now) {
         const dt = Math.min(0.05, Math.max(0, (now - lastFrame) / 1000));
         lastFrame = now;
-        time += dt;
+        if (!S().is('switchAnimations', 'off')) time += dt;
         const live = NSS.UI.current() === 'story';
         if (live) NSS.Story.tick(dt);
         // Behind a menu the story holds still, and is only drawn again when
@@ -1461,12 +1465,13 @@ NSS.Scene = (function () {
             stale = false;
             const v = NSS.Story.view();
             if (v) {
+                const effects = live && !v.still;
                 const g = drawPage(W, NSS.UI.pictureHeight(), v.page, {
-                    state: v.state, p: v.progress, live: live, dt: live ? dt : 0, h: H,
+                    state: v.state, p: v.progress, live: effects, dt: effects ? dt : 0, h: H,
                     fullBleed: true,
                     pictureW: NSS.UI.pictureWidth(), controls: NSS.UI.pictureControls(), onLand: v.onLand
                 });
-                if (live) updateParticles(dt, g.s);
+                if (effects) updateParticles(dt, g.s);
                 // The soft fade between pages.
                 if (live && v.fade > 0) {
                     ctx.fillStyle = S().cvi() ? '#000000' : '#ffffff';

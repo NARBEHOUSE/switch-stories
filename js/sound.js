@@ -103,6 +103,26 @@ NSS.Sound = (function () {
         ready:   [0.7, 0.4, o => { addTone(o, 0, 'triangle', 784, 784, 0.3, 0.3); addTone(o, 0.1, 'triangle', 1047, 1047, 0.45, 0.32); }],
         tick:    [0.08, 0.2, o => addTone(o, 0, 'sine', 1000, 1000, 0.04, 0.3, 0.003)],
 
+        // A single breath for the sleeping puppy in I Love to Read!
+        // Filter the air noise around two moving /sh/ resonances. Let the
+        // breath build softly and trail off before the next spoken word.
+        shush: [0.76, 0.41, out => {
+            let first=0, firstPrev=0, second=0, secondPrev=0, prevAir=0;
+            for (let i=0; i<out.length; i++) {
+                const t=i/out.length;
+                const air=Math.random()*2-1;
+                const hiss=air-prevAir;
+                prevAir=air;
+                const f=2860-760*t;
+                const a=hiss+1.83*Math.cos(TAU*f/SR)*first-0.915**2*firstPrev;
+                const b=hiss+1.68*Math.cos(TAU*(f+1660)/SR)*second-0.84**2*secondPrev;
+                firstPrev=first; first=a;
+                secondPrev=second; second=b;
+                const breath=Math.sin(Math.PI/2*Math.min(1,t/.18,(1-t)/.56));
+                out[i]=(a+.44*b)*breath*breath*(1-.32*t);
+            }
+        }],
+
         // For "Lily Loves Books".
         click:   [0.25, 0.6, o => { addNoise(o, 0, 0.025, 0.7, 0.1, 0.001); addTone(o, 0, 'triangle', 1800, 1200, 0.03, 0.4, 0.001);
                                     addNoise(o, 0.07, 0.02, 0.4, 0.1, 0.001); addTone(o, 0.07, 'triangle', 1400, 1000, 0.025, 0.25, 0.001); }],
@@ -239,6 +259,13 @@ NSS.Sound = (function () {
         },
         has: function (name) { return !!RECIPES[name]; },
         play: play,
+        shush: function () {
+            if (!window.SafeAudio?.isEnabled() || !play('shush')) return null;
+            return {
+                ms: RECIPES.shush[0]*1000,
+                cancel: () => window.SafeAudio.stop(ready.shush)
+            };
+        },
 
         blip: function () { play('blip', 0.6); },
         choose: function () { play('choose', 0.6); },

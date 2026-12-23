@@ -7,7 +7,7 @@ window.NSS = window.NSS || {};
 NSS.Descriptions = (function () {
     'use strict';
     let loading, rows = new Map();
-    const fields = ['bookImage', 'bookAction', 'simpleImage', 'simpleAction'];
+    const fields = ['bookImage', 'bookAction', 'simpleImage', 'simpleAction', 'bookStill', 'simpleStill'];
     function load() {
         if (loading) return loading;
         loading = new Promise(resolve => {
@@ -69,7 +69,8 @@ NSS.Descriptions = (function () {
     }
     function get(story, page, simple, kind) {
         const row = rows.get(story + ':' + page);
-        return row ? row[(simple ? 'simple' : 'book') + (kind === 'after' ? 'Action' : 'Image')] : '';
+        const field = kind === 'after' ? 'Action' : kind === 'still' ? 'Still' : 'Image';
+        return row ? row[(simple ? 'simple' : 'book') + field] : '';
     }
     // Keep Extra Large text readable on phones even after an editor adds prose.
     // Prefer sentence boundaries; long sentences split only between words.
