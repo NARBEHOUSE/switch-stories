@@ -332,7 +332,9 @@ NSS.UI = (function () {
             reserveReadingHeight();
             if (screen === 'library') {
                 const focusedId = NSS.Input.state().id;
+                const top = el.library.scrollTop;
                 renderLibrary();
+                el.library.scrollTop = top;
                 NSS.Input.refresh(false, focusedId);
             }
             if (screen === 'filters') {
@@ -345,20 +347,24 @@ NSS.UI = (function () {
             paintPictures();
         });
         // Keep the existing scan choices/order. Moving its highlight also
-        // brings the complete library choice into view on smaller displays.
-        let libraryScrollFrame = 0;
-        const revealLibraryChoice = () => {
-            if (screen !== 'library' || libraryScrollFrame) return;
-            libraryScrollFrame = requestAnimationFrame(() => {
-                libraryScrollFrame = 0;
-                if (screen !== 'library') return;
-                const choice = el.library.querySelector('.nss-focus, .nss-focus-full') ||
-                    (el.library.contains(document.activeElement) ? document.activeElement : null);
+        // brings the complete choice into view on smaller displays.
+        let revealFrame = 0;
+        const revealChoice = () => {
+            if (revealFrame) return;
+            revealFrame = requestAnimationFrame(() => {
+                revealFrame = 0;
+                if (!['home', 'library', 'book'].includes(screen)) return;
+                const page = el[screen];
+                const choice = page.querySelector('.nss-focus, .nss-focus-full') ||
+                    (page.contains(document.activeElement) ? document.activeElement : null);
                 if (choice) choice.scrollIntoView({ block: 'nearest', inline: 'nearest' });
             });
         };
-        new MutationObserver(revealLibraryChoice).observe(el.library, { subtree: true, attributes: true, attributeFilter: ['class'] });
-        el.library.addEventListener('focusin', revealLibraryChoice);
+        // The pop-up book and turning pages change classes too, so watch only the choices.
+        [el.homeList, el.library, el.book.querySelector('.nss-opened-choices')].forEach(list => {
+            new MutationObserver(revealChoice).observe(list, { subtree: true, attributes: true, attributeFilter: ['class'] });
+            list.addEventListener('focusin', revealChoice);
+        });
         try {
             window.NarbeVoiceManager.onSettingsChange(refreshSettingsValues);
             window.NarbeScanManager.subscribe(refreshSettingsValues);
@@ -420,6 +426,7 @@ NSS.UI = (function () {
         applyLook();
         leaving = false;
         el.book.classList.remove('leaving');
+        if (name === 'home' || name === 'book') el[name].scrollTop = 0;
         if (name === 'home') NSS.MenuStage.start(); else NSS.MenuStage.stop();
 
         if (name === 'settings') { openPage('top'); return; }
