@@ -172,18 +172,37 @@ NSS.UI = (function () {
         el.pageBtn = el.hint;
         el.credits = node('div', 'nss-credits', el.textbox);
         el.credits.hidden = true;
-        // Attribution is for a helper using a mouse, outside the switch scan.
+        // Credit links stay out of the page scan. A helper opening one must
+        // never send the player straight out of switch control.
         el.credits.addEventListener('pointerdown', e => e.stopPropagation());
+        el.credits.addEventListener('auxclick', e => e.preventDefault());
         el.credits.addEventListener('click', function (e) {
-            const a = e.target.closest('a');
-            if (!a) return;
+            const link = e.target.closest('a');
+            if (!link) return;
+            e.preventDefault();
             e.stopPropagation();
-            if (window.electronAPI && window.electronAPI.openExternal) {
-                e.preventDefault();
-                Promise.resolve(window.electronAPI.openExternal(a.href)).catch(err => console.warn('Could not open credit link:', err));
+            if (screen === 'story' && !el.credits.hidden && link.protocol === 'https:') {
+                openCreditWarning(link);
             }
-            a.blur();
         });
+        el.creditWarning = node('section', 'nss-screen', el.root);
+        const warning = card(el.creditWarning, 'Open website?');
+        warning.classList.add('nss-card-narrow');
+        warning.setAttribute('role', 'alertdialog');
+        warning.setAttribute('aria-modal', 'true');
+        warning.setAttribute('aria-label', 'Open website?');
+        el.creditText = node('p', 'nss-sub', warning);
+        el.creditText.id = 'credit-warning-text';
+        warning.setAttribute('aria-describedby', el.creditText.id);
+        const actions = node('div', 'nss-list', warning);
+        el.creditCancel = button('nss-menu-item', actions, 'Cancel');
+        el.creditOpen = button('nss-menu-item', actions, 'Open website');
+        window.addEventListener('keydown', function (event) {
+            if (screen !== 'creditWarning' || !['Escape', 'BrowserBack', 'Backspace'].includes(event.code)) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            if (!event.repeat) closeCreditWarning(false);
+        }, true);
         el.endChoices = node('div', 'nss-end-choices', el.textbox);
         el.againBtn = menuItem(el.endChoices, 'Read Again', 'restart');
         el.libraryBtn = menuItem(el.endChoices, 'Pick a Different Story', 'books');
@@ -193,7 +212,7 @@ NSS.UI = (function () {
         node('span', 'nss-pause-icon', el.pauseBtn).innerHTML = ICON.pause;
         node('span', 'nss-pause-label', el.pauseBtn, 'Pause');
         // How to get to the menu, in both looks. Hidden in Scan to Pause, where Pause is scanned.
-        el.pauseTip = node('span', 'nss-pause-tip', el.story, 'Hold Enter or tap Pause to bring up the menu.');
+        el.pauseTip = node('span', 'nss-pause-tip', el.story);
         el.pauseTip.setAttribute('aria-hidden', 'true');
 
         // The main menu: choices on the left, the pop-up book on the right.
@@ -419,9 +438,10 @@ NSS.UI = (function () {
 
     function show(name) {
         screen = name;
-        ['home', 'library', 'book', 'filters', 'lengths', 'story', 'settings', 'pause', 'pages', 'help'].forEach(function (k) { el[k].classList.toggle('show', k === name); });
+        ['home', 'library', 'book', 'filters', 'lengths', 'story', 'settings', 'pause', 'pages', 'help', 'creditWarning'].forEach(function (k) { el[k].classList.toggle('show', k === name); });
         el.root.dataset.screen = name;
         el.root.dataset.pauseMode = S().get('pauseMode');
+        el.pauseTip.textContent = scanMode() ? 'Choose Pause to open the menu.' : 'Hold ' + window.NarbeSwitchInput.label('select') + ' or tap Pause to open the menu.';
         el.root.classList.toggle('story-open', NSS.Story.active());
         applyLook();
         leaving = false;
@@ -933,6 +953,53 @@ NSS.UI = (function () {
 
     function setSpread(on) { el.story.classList.toggle('has-spread', on); }
 
+    let creditRequest = null;
+
+    function openCreditWarning(link) {
+        const request = creditRequest = { url: link.href, restore: NSS.Input.state()?.id };
+        const message = 'Opening ' + link.textContent + ' at ' + link.hostname +
+            ' will stop switch scanning. You may need help to return to Switch Stories.';
+        el.creditText.textContent = message;
+        el.creditOpen.disabled = true;
+        NSS.Story.pause();
+        show('creditWarning');
+        const speech = NSS.Voice.speak(message, { force: true, longForm: true });
+        request.release = window.NarbeChoiceScanAdapter?.holdForSpeech(speech, message);
+        function ready() {
+            if (screen !== 'creditWarning' || creditRequest !== request) return;
+            el.creditOpen.disabled = false;
+            NSS.Input.refresh(false);
+        }
+        Promise.resolve(speech?.finished).then(ready, ready);
+    }
+
+    function creditChoices() {
+        const choices = [{ id: 'credit:cancel', el: el.creditCancel,
+            speak: () => el.creditOpen.disabled ? '' : 'Cancel', action: () => closeCreditWarning(false) }];
+        if (!el.creditOpen.disabled) choices.push({ id: 'credit:open', el: el.creditOpen,
+            speak: 'Open website', action: () => closeCreditWarning(true) });
+        return choices;
+    }
+
+    function closeCreditWarning(open) {
+        const request = creditRequest;
+        if (!request || screen !== 'creditWarning' || (open && el.creditOpen.disabled)) return;
+        creditRequest = null;
+        request.release?.();
+        NSS.Voice.cancel();
+        NSS.Game.resume();
+        if (request.restore) NSS.Input.refresh(true, request.restore);
+        if (!open) return;
+        function failed() { NSS.Voice.speak('The website could not open. You are back in Switch Stories.', { force: true }); }
+        try {
+            if (window.electronAPI?.openExternal) {
+                Promise.resolve(window.electronAPI.openExternal(request.url)).catch(failed);
+            } else {
+                window.open(request.url, '_blank', 'noopener,noreferrer');
+            }
+        } catch (error) { failed(); }
+    }
+
     function setCredits(credits) {
         el.credits.replaceChildren();
         el.credits.hidden = !credits;
@@ -941,7 +1008,7 @@ NSS.UI = (function () {
         credits.links.forEach(function (link, i) {
             if (i) el.credits.appendChild(document.createTextNode(' · '));
             const a = node('a', '', el.credits, link.label);
-            a.href = link.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+            a.href = link.url; a.draggable = false; a.target = '_blank'; a.rel = 'noopener noreferrer';
             a.tabIndex = -1; a.dataset.scanIgnore = 'true';
         });
     }
@@ -1083,27 +1150,22 @@ NSS.UI = (function () {
 
     /** Printed AND read aloud from these same lines, so the two never drift. */
     function helpLines() {
-        let auto = false;
-        try { auto = !!window.NarbeScanManager.getSettings().autoScan; } catch (e) { /* no scan manager */ }
-        const lines = [auto
-            ? '*Choose a book:* The highlight moves for you. Press *Enter* to choose.'
-            : '*Choose a book:* Press *Space* to move the highlight. Press *Enter* to choose. Hold *Space* to go back.'];
+        const { select, parking } = window.NarbeSwitchInput.hints();
+        const lines = ['*Choose a book:* ' + window.NarbeSwitchInput.menuHint()];
         const animations = S().is('switchAnimations', 'on');
         lines.push(scanMode()
             ? (animations
                 ? '*Read:* Choose the button below the picture. It tells you when to keep reading, play an animation, or turn the page.'
                 : '*Read:* Choose the button below the picture to keep reading or turn the page.')
             : '*Read:* Press and release your switch, or tap the screen. Follow the button below the picture.');
-        let parking = false;
-        try { parking = auto && window.NarbeScanManager.getSettings().parking !== 'off'; } catch (e) { /* no scan manager */ }
-        if (parking && scanMode()) lines.push('*Parking:* Each page starts parked, so nothing moves while it is read. Press *Enter* to start the scan.');
+        if (parking && scanMode()) lines.push('*Parking:* Each page starts parked so the highlight stays still while you read.');
         lines.push('*Listen:* With *Read Aloud* on, the words continue automatically. Page turns wait for you.');
         if (S().is('quickPageTurn', 'on')) lines.push('*Quick Page Turn:* Press during speech to move ahead.' +
             (animations ? ' Animations still finish.' : ''));
         if (S().is('imageDescriptions', 'on')) lines.push('*Picture descriptions:* Press after each description to continue.');
         lines.push(scanMode()
             ? '*Pause:* Choose *Pause* to change settings or jump to another page.'
-            : '*Pause:* Hold *Enter* or tap *Pause* to change settings or jump to another page.');
+            : '*Pause:* Hold *' + select + '* or tap *Pause* to change settings or jump to another page.');
         lines.push('*Finish:* Choose *Read Again* or *Pick a Different Story*.');
         return lines;
     }
@@ -1250,18 +1312,20 @@ NSS.UI = (function () {
         if (page === 'switches') {
             return [
                 {
-                    id: 'pause', label: 'Pause', value: () => scanMode() ? 'Scan to Pause' : 'Hold Enter',
-                    action: () => s.set('pauseMode', scanMode() ? 'hold' : 'scan'),
-                    after: () => scanMode()
+                    id: 'pause', label: 'Pause', value: () => scanMode() ? 'Scan to Pause' : 'Hold ' + window.NarbeSwitchInput.label('select'),
+                    action: () => {
+                        if (!window.NarbeSwitchInput?.tapEnabled?.()) s.set('pauseMode', scanMode() ? 'hold' : 'scan');
+                    },
+                    after: () => window.NarbeSwitchInput?.tapEnabled?.()
+                        ? 'Tap controls keep Pause in the scan. Your hold setting stays saved for regular play.'
+                        : scanMode()
                         ? 'Pause, scan to pause. In the story, the highlight moves between the directions at the bottom and Pause.'
-                        : 'Pause, hold Enter. In the story, every press counts. Hold Enter to pause.'
+                        : 'In the story, every press counts. Hold ' + window.NarbeSwitchInput.label('select') + ' to pause.'
                 },
                 {
                     id: 'auto', label: 'Auto Scan', value: () => autoOn() ? 'On — One Switch' : 'Off — Two Switches',
                     action: () => { try { sm().toggleAutoScan(); } catch (e) { /* none */ } },
-                    after: () => autoOn()
-                        ? 'Auto scan on. One switch. The highlight moves by itself and Enter chooses.'
-                        : 'Auto scan off. Two switches. Space moves the highlight and Enter chooses.'
+                    after: () => window.NarbeSwitchInput.autoHint()
                 },
                 {
                     id: 'speed', label: 'Scan Speed', value: speedLabel,
@@ -1402,6 +1466,7 @@ NSS.UI = (function () {
             case 'library': return libraryScannables();
             case 'filters': return filterScannables();
             case 'lengths': return lengthScannables();
+            case 'creditWarning': return creditChoices();
             case 'story': return storyScannables();
             case 'settings': return settingsScannables();
             case 'pause': return pauseScannables();

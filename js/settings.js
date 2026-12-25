@@ -121,7 +121,11 @@ NSS.Settings = (function () {
     return {
         HIGHLIGHT_COLORS: HIGHLIGHT_COLORS,
         VOLUMES: VOLUMES,
-        get: function (key) { return settings[key]; },
+        // Keep the saved hold option for regular play. Tap controls must
+        // always be able to reach Pause without a long press.
+        get: function (key) {
+            return key === 'pauseMode' && window.NarbeSwitchInput?.tapEnabled?.() ? 'scan' : settings[key];
+        },
         set: function (key, value) { settings[key] = value; clamp(); save(); },
         toggle: function (key) { settings[key] = !settings[key]; clamp(); save(); return settings[key]; },
         cycle: function (key, length) {
