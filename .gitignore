@@ -11,3 +11,7 @@ desktop.ini
 /DEVELOPMENT.md
 /ASSET-OPTIMIZATION.md
 /tests/
+
+# Local preview and Pages output.
+/offline.json
+/_site/

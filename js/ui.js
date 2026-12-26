@@ -172,37 +172,9 @@ NSS.UI = (function () {
         el.pageBtn = el.hint;
         el.credits = node('div', 'nss-credits', el.textbox);
         el.credits.hidden = true;
-        // Credit links stay out of the page scan. A helper opening one must
-        // never send the player straight out of switch control.
+        // Cover links are ordinary HTTPS links outside the page scan.
+        // Keep a tap here from also turning the page in free play.
         el.credits.addEventListener('pointerdown', e => e.stopPropagation());
-        el.credits.addEventListener('auxclick', e => e.preventDefault());
-        el.credits.addEventListener('click', function (e) {
-            const link = e.target.closest('a');
-            if (!link) return;
-            e.preventDefault();
-            e.stopPropagation();
-            if (screen === 'story' && !el.credits.hidden && link.protocol === 'https:') {
-                openCreditWarning(link);
-            }
-        });
-        el.creditWarning = node('section', 'nss-screen', el.root);
-        const warning = card(el.creditWarning, 'Open website?');
-        warning.classList.add('nss-card-narrow');
-        warning.setAttribute('role', 'alertdialog');
-        warning.setAttribute('aria-modal', 'true');
-        warning.setAttribute('aria-label', 'Open website?');
-        el.creditText = node('p', 'nss-sub', warning);
-        el.creditText.id = 'credit-warning-text';
-        warning.setAttribute('aria-describedby', el.creditText.id);
-        const actions = node('div', 'nss-list', warning);
-        el.creditCancel = button('nss-menu-item', actions, 'Cancel');
-        el.creditOpen = button('nss-menu-item', actions, 'Open website');
-        window.addEventListener('keydown', function (event) {
-            if (screen !== 'creditWarning' || !['Escape', 'BrowserBack', 'Backspace'].includes(event.code)) return;
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            if (!event.repeat) closeCreditWarning(false);
-        }, true);
         el.endChoices = node('div', 'nss-end-choices', el.textbox);
         el.againBtn = menuItem(el.endChoices, 'Read Again', 'restart');
         el.libraryBtn = menuItem(el.endChoices, 'Pick a Different Story', 'books');
@@ -438,7 +410,7 @@ NSS.UI = (function () {
 
     function show(name) {
         screen = name;
-        ['home', 'library', 'book', 'filters', 'lengths', 'story', 'settings', 'pause', 'pages', 'help', 'creditWarning'].forEach(function (k) { el[k].classList.toggle('show', k === name); });
+        ['home', 'library', 'book', 'filters', 'lengths', 'story', 'settings', 'pause', 'pages', 'help'].forEach(function (k) { el[k].classList.toggle('show', k === name); });
         el.root.dataset.screen = name;
         el.root.dataset.pauseMode = S().get('pauseMode');
         el.pauseTip.textContent = scanMode() ? 'Choose Pause to open the menu.' : 'Hold ' + window.NarbeSwitchInput.label('select') + ' or tap Pause to open the menu.';
@@ -953,53 +925,6 @@ NSS.UI = (function () {
 
     function setSpread(on) { el.story.classList.toggle('has-spread', on); }
 
-    let creditRequest = null;
-
-    function openCreditWarning(link) {
-        const request = creditRequest = { url: link.href, restore: NSS.Input.state()?.id };
-        const message = 'Opening ' + link.textContent + ' at ' + link.hostname +
-            ' will stop switch scanning. You may need help to return to Switch Stories.';
-        el.creditText.textContent = message;
-        el.creditOpen.disabled = true;
-        NSS.Story.pause();
-        show('creditWarning');
-        const speech = NSS.Voice.speak(message, { force: true, longForm: true });
-        request.release = window.NarbeChoiceScanAdapter?.holdForSpeech(speech, message);
-        function ready() {
-            if (screen !== 'creditWarning' || creditRequest !== request) return;
-            el.creditOpen.disabled = false;
-            NSS.Input.refresh(false);
-        }
-        Promise.resolve(speech?.finished).then(ready, ready);
-    }
-
-    function creditChoices() {
-        const choices = [{ id: 'credit:cancel', el: el.creditCancel,
-            speak: () => el.creditOpen.disabled ? '' : 'Cancel', action: () => closeCreditWarning(false) }];
-        if (!el.creditOpen.disabled) choices.push({ id: 'credit:open', el: el.creditOpen,
-            speak: 'Open website', action: () => closeCreditWarning(true) });
-        return choices;
-    }
-
-    function closeCreditWarning(open) {
-        const request = creditRequest;
-        if (!request || screen !== 'creditWarning' || (open && el.creditOpen.disabled)) return;
-        creditRequest = null;
-        request.release?.();
-        NSS.Voice.cancel();
-        NSS.Game.resume();
-        if (request.restore) NSS.Input.refresh(true, request.restore);
-        if (!open) return;
-        function failed() { NSS.Voice.speak('The website could not open. You are back in Switch Stories.', { force: true }); }
-        try {
-            if (window.electronAPI?.openExternal) {
-                Promise.resolve(window.electronAPI.openExternal(request.url)).catch(failed);
-            } else {
-                window.open(request.url, '_blank', 'noopener,noreferrer');
-            }
-        } catch (error) { failed(); }
-    }
-
     function setCredits(credits) {
         el.credits.replaceChildren();
         el.credits.hidden = !credits;
@@ -1466,7 +1391,6 @@ NSS.UI = (function () {
             case 'library': return libraryScannables();
             case 'filters': return filterScannables();
             case 'lengths': return lengthScannables();
-            case 'creditWarning': return creditChoices();
             case 'story': return storyScannables();
             case 'settings': return settingsScannables();
             case 'pause': return pauseScannables();
